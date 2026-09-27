@@ -25,6 +25,7 @@ export const en = {
     addRow: "Add row",
     exportXlsx: "Export xlsx",
     exportPdf: "Export PDF",
+    exportTimeline: "Export timeline",
     importXlsx: "Import xlsx",
   },
   table: {
@@ -179,6 +180,15 @@ export const en = {
     pageOf: "Page {{page}} of {{total}}",
     sheetName: "Sequence",
   },
+  timeline: {
+    subtitle: "{{count}} activities · {{duration}}",
+    legend: "Modality color code",
+    activities: "Activities",
+    unsetType: "Modality not set",
+    noDuration: "Add durations before exporting the timeline.",
+    renderFailed: "Could not render the timeline image.",
+    exported: "Timeline image exported.",
+  },
 } as const;
 
 type DeepStringify<T> = {
@@ -213,6 +223,7 @@ export const fr: MessageCatalog = {
     addRow: "Ajouter une ligne",
     exportXlsx: "Exporter xlsx",
     exportPdf: "Exporter PDF",
+    exportTimeline: "Exporter la timeline",
     importXlsx: "Importer xlsx",
   },
   table: {
@@ -366,5 +377,14 @@ export const fr: MessageCatalog = {
     page: "Page {{page}}",
     pageOf: "Page {{page}} sur {{total}}",
     sheetName: "Séquence",
+  },
+  timeline: {
+    subtitle: "{{count}} activités · {{duration}}",
+    legend: "Code couleur des modalités",
+    activities: "Activités",
+    unsetType: "Modalité non définie",
+    noDuration: "Ajoutez des durées avant d'exporter la timeline.",
+    renderFailed: "Impossible de générer l'image de la timeline.",
+    exported: "Image de timeline exportée.",
   },
 };

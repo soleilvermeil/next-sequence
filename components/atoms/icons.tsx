@@ -166,3 +166,13 @@ export function SendIcon({ className = base }: IconProps) {
     </svg>
   );
 }
+
+export function TimelineIcon({ className = base }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="M4 6h16M4 12h10M4 18h7" strokeLinecap="round" />
+      <circle cx="18" cy="12" r="2" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="18" r="2" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}

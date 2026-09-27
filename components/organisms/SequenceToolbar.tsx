@@ -13,6 +13,7 @@ import {
   PlusIcon,
   PdfIcon,
   SparklesIcon,
+  TimelineIcon,
 } from "@/components/atoms/icons";
 import { LanguageSwitch } from "@/components/molecules/LanguageSwitch";
 import { listLocalizedConfigs } from "@/lib/i18n";
@@ -30,6 +31,7 @@ export function SequenceToolbar({
   onOpenAi,
   onExport,
   onExportPdf,
+  onExportTimeline,
   onImportFile,
 }: {
   title: string;
@@ -43,6 +45,7 @@ export function SequenceToolbar({
   onOpenAi: () => void;
   onExport: () => void;
   onExportPdf: () => void;
+  onExportTimeline: () => void;
   onImportFile: (file: File) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -110,6 +113,10 @@ export function SequenceToolbar({
         <Button variant="outline" onClick={onExportPdf}>
           <PdfIcon className="h-3.5 w-3.5" />
           {t("toolbar.exportPdf")}
+        </Button>
+        <Button variant="outline" onClick={onExportTimeline}>
+          <TimelineIcon className="h-3.5 w-3.5" />
+          {t("toolbar.exportTimeline")}
         </Button>
         <Button variant="outline" onClick={() => fileRef.current?.click()}>
           <UploadIcon className="h-3.5 w-3.5" />

@@ -39,6 +39,7 @@ import {
 import { formatDurationShort } from "@/lib/time";
 import { exportSequenceToXlsx, importSequenceFromXlsx } from "@/lib/xlsx";
 import { exportSequenceToPdf } from "@/lib/pdf";
+import { exportSequenceTimeline } from "@/lib/timeline-export";
 import type {
   ChatMessage,
   ConfigId,
@@ -284,6 +285,16 @@ export function LessonSequenceApp() {
         onOpenAi={() => setAiOpen(true)}
         onExport={() => exportSequenceToXlsx(effective, locale)}
         onExportPdf={() => exportSequenceToPdf(effective, locale)}
+        onExportTimeline={() => {
+          try {
+            exportSequenceTimeline(effective, locale);
+            showToast(t("timeline.exported"));
+          } catch (err) {
+            showToast(
+              err instanceof Error ? err.message : t("timeline.renderFailed"),
+            );
+          }
+        }}
         onImportFile={handleImport}
       />
 
