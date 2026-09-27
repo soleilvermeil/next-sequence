@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/atoms/Button";
 import { Badge } from "@/components/atoms/Badge";
 import { IconButton } from "@/components/atoms/IconButton";
@@ -19,6 +20,8 @@ import {
   timeTodayToEpoch,
 } from "@/lib/time";
 import { getCumulativeOffsets, totalDurationMinutes } from "@/lib/sequence";
+import { activityTypeLabel, getActiveLocale } from "@/lib/i18n";
+import type { NamedActivityType } from "@/lib/activity-types";
 
 function buildPlayState(
   rows: ActivityRow[],
@@ -108,6 +111,8 @@ function TimelinePanel({
       : 0;
   const remainingMs = currentTime ? Math.max(0, currentTime.endMs - nowMs) : 0;
   const remainingMin = Math.ceil(remainingMs / 60000);
+  const { t } = useTranslation();
+  const locale = getActiveLocale();
 
   const accent =
     tone === "official"
@@ -182,7 +187,7 @@ function TimelinePanel({
                     </span>
                     {row.activityType && (
                       <span className="text-[11px] text-slate-500">
-                        {row.activityType}
+                        {activityTypeLabel(row.activityType as NamedActivityType, locale)}
                       </span>
                     )}
                     <span className="text-[11px] tabular-nums text-slate-500">
@@ -202,7 +207,7 @@ function TimelinePanel({
                         : "text-sm text-slate-300 sm:text-base",
                     ].join(" ")}
                   >
-                    {row.activity.trim() || "Untitled activity"}
+                    {row.activity.trim() || t("common.untitledActivity")}
                   </p>
                   {isCurrent &&
                     (row.anticipatedDifficulties || row.supportStrategies) && (
@@ -210,7 +215,7 @@ function TimelinePanel({
                         {row.anticipatedDifficulties && (
                           <div>
                             <p className="mb-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-500">
-                              Difficulties
+                              {t("play.difficulties")}
                             </p>
                             <p className="leading-relaxed">
                               {row.anticipatedDifficulties}
@@ -220,7 +225,7 @@ function TimelinePanel({
                         {row.supportStrategies && (
                           <div>
                             <p className="mb-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-500">
-                              Support
+                              {t("play.support")}
                             </p>
                             <p className="leading-relaxed">
                               {row.supportStrategies}
@@ -234,15 +239,15 @@ function TimelinePanel({
                       <div className="mb-1 flex justify-between text-[11px] tabular-nums text-slate-400">
                         <span>
                           {paused
-                            ? "Paused"
+                            ? t("play.paused")
                             : tone === "official"
-                              ? "Official"
-                              : "In progress"}
+                              ? t("play.official")
+                              : t("play.inProgress")}
                         </span>
                         <span>
                           {remainingMin > 0
-                            ? `~${remainingMin} min left`
-                            : "ending"}
+                            ? t("play.minLeft", { count: remainingMin })
+                            : t("play.ending")}
                         </span>
                       </div>
                       <div className="h-1 overflow-hidden rounded-full bg-white/10">
@@ -295,6 +300,7 @@ export function PlayMode({
   onPlayChange: (next: PlayState) => void;
   onExit: () => void;
 }) {
+  const { t } = useTranslation();
   const [wallNow, setWallNow] = useState(() => Date.now());
   const [paused, setPaused] = useState(false);
   const [pausedAt, setPausedAt] = useState<number | null>(null);
@@ -403,21 +409,21 @@ export function PlayMode({
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-6">
         <div className="min-w-0">
           <p className="font-[family-name:var(--font-display)] text-lg tracking-tight text-white">
-            Sequence
+            {t("brand.name")}
           </p>
           <p className="truncate text-sm text-slate-400">{title}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {split ? (
-            <Badge tone="warn">Desynced</Badge>
+            <Badge tone="warn">{t("play.desynced")}</Badge>
           ) : (
-            <Badge tone="accent">On schedule</Badge>
+            <Badge tone="accent">{t("play.onSchedule")}</Badge>
           )}
           <Badge tone="neutral">
-            {play.mode === "sync" ? "Wall-clock start" : "Started now"}
+            {play.mode === "sync" ? t("play.wallClock") : t("play.startedNow")}
           </Badge>
           <IconButton
-            label="Exit play mode"
+            label={t("play.exit")}
             className="text-slate-300 hover:bg-white/10 hover:text-white"
             onClick={onExit}
           >
@@ -435,7 +441,7 @@ export function PlayMode({
           disabled={play.currentIndex <= 0}
         >
           <SkipBackIcon className="h-3.5 w-3.5" />
-          Previous
+          {t("play.previous")}
         </Button>
         <Button
           variant="outline"
@@ -448,7 +454,7 @@ export function PlayMode({
           ) : (
             <PauseIcon className="h-3.5 w-3.5" />
           )}
-          {paused ? "Resume" : "Pause"}
+          {paused ? t("play.resume") : t("play.pause")}
         </Button>
         <Button
           variant="outline"
@@ -457,13 +463,13 @@ export function PlayMode({
           onClick={() => goTo(play.currentIndex + 1)}
           disabled={play.currentIndex >= rows.length - 1}
         >
-          Next
+          {t("play.next")}
           <SkipForwardIcon className="h-3.5 w-3.5" />
         </Button>
         {split && (
           <Button variant="primary" size="sm" onClick={syncBack}>
             <SyncIcon className="h-3.5 w-3.5" />
-            Sync to schedule
+            {t("play.syncToSchedule")}
           </Button>
         )}
       </div>
@@ -473,7 +479,7 @@ export function PlayMode({
           <div className="absolute inset-0 grid min-h-0 grid-cols-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1">
             <div className="min-h-0 border-b border-white/10 md:border-b-0 md:border-r md:border-white/10">
               <TimelinePanel
-                label="Official timeline"
+                label={t("play.officialTimeline")}
                 tone="official"
                 rows={rows}
                 currentIndex={officialIndex}
@@ -484,7 +490,7 @@ export function PlayMode({
             </div>
             <div className="min-h-0">
               <TimelinePanel
-                label="Your timeline"
+                label={t("play.yourTimeline")}
                 tone="custom"
                 rows={rows}
                 currentIndex={play.currentIndex}
@@ -499,7 +505,7 @@ export function PlayMode({
         ) : (
           <div className="absolute inset-0">
             <TimelinePanel
-              label="Official timeline"
+              label={t("play.officialTimeline")}
               tone="custom"
               rows={rows}
               currentIndex={play.currentIndex}
@@ -513,13 +519,17 @@ export function PlayMode({
       </div>
 
       <footer className="shrink-0 border-t border-white/10 px-4 py-2 text-center text-xs tabular-nums text-slate-500">
-        Total {formatDurationShort(totalDurationMinutes(rows))} · Clock{" "}
-        {formatClock(wallNow)}
+        {t("play.footerTotal", {
+          duration: formatDurationShort(totalDurationMinutes(rows)),
+          clock: formatClock(wallNow),
+        })}
         {split && (
           <span>
             {" "}
-            · Official #{officialIndex + 1}
-            {paused ? " · Custom paused" : ` · Custom #${play.currentIndex + 1}`}
+            {t("play.footerOfficial", { n: officialIndex + 1 })}
+            {paused
+              ? ` ${t("play.footerCustomPaused")}`
+              : ` ${t("play.footerCustom", { n: play.currentIndex + 1 })}`}
           </span>
         )}
       </footer>

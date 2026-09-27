@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type DragEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { IconButton } from "@/components/atoms/IconButton";
 import {
   ChevronDownIcon,
@@ -56,6 +57,7 @@ export function SequenceTable({
   onMove: (fromEffective: number, toEffective: number) => void;
   onOpenComment: (rowId: string) => void;
 }) {
+  const { t } = useTranslation();
   const [draggingEffective, setDraggingEffective] = useState<number | null>(null);
   /** Insertion slot in [0, effectiveRowCount] among live rows. */
   const [dropSlot, setDropSlot] = useState<number | null>(null);
@@ -115,19 +117,19 @@ export function SequenceTable({
                   {col.label}
                   {col.key === "duration" && (
                     <span className="normal-case tracking-normal text-slate-400">
-                      (min)
+                      {t("table.durationUnit")}
                     </span>
                   )}
                   {col.computed && (
                     <span className="normal-case tracking-normal font-normal text-slate-400">
-                      auto
+                      {t("table.auto")}
                     </span>
                   )}
                 </span>
               </th>
             ))}
             <th className="sticky right-0 z-20 w-[9.25rem] bg-slate-50 px-2 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 shadow-[-1px_0_0_0_rgba(226,232,240,1)]">
-              Actions
+              {t("table.actions")}
             </th>
           </tr>
         </thead>
@@ -149,7 +151,7 @@ export function SequenceTable({
               dropSlot === effectiveRowCount &&
               effectiveIndex === effectiveRowCount - 1;
             const hasComment = Boolean(row.aiComment?.trim());
-            const numberLabel = isDeleted ? "—" : String(effectiveIndex + 1);
+            const numberLabel = isDeleted ? t("common.emDash") : String(effectiveIndex + 1);
 
             return (
               <tr
@@ -204,7 +206,7 @@ export function SequenceTable({
                     {isLive ? (
                       <span
                         className="cursor-grab active:cursor-grabbing"
-                        title="Drag to reorder"
+                        title={t("table.dragToReorder")}
                       >
                         <GripIcon className="h-3.5 w-3.5" />
                       </span>
@@ -279,7 +281,7 @@ export function SequenceTable({
                     <div className="flex h-full items-start justify-end gap-0.5 pt-0.5">
                       {hasComment && (
                         <IconButton
-                          label="View AI comment"
+                          label={t("table.viewAiComment")}
                           className="text-teal-800 hover:bg-teal-50 hover:text-teal-900"
                           onClick={() => onOpenComment(row.id)}
                         >
@@ -287,7 +289,7 @@ export function SequenceTable({
                         </IconButton>
                       )}
                       <IconButton
-                        label="Move up"
+                        label={t("table.moveUp")}
                         disabled={effectiveIndex <= 0}
                         onClick={() =>
                           onMove(effectiveIndex, effectiveIndex - 1)
@@ -296,7 +298,7 @@ export function SequenceTable({
                         <ChevronUpIcon />
                       </IconButton>
                       <IconButton
-                        label="Move down"
+                        label={t("table.moveDown")}
                         disabled={effectiveIndex >= effectiveRowCount - 1}
                         onClick={() =>
                           onMove(effectiveIndex, effectiveIndex + 1)
@@ -305,13 +307,13 @@ export function SequenceTable({
                         <ChevronDownIcon />
                       </IconButton>
                       <IconButton
-                        label="Insert row below"
+                        label={t("table.insertBelow")}
                         onClick={() => onInsertBelow(effectiveIndex)}
                       >
                         <PlusIcon />
                       </IconButton>
                       <IconButton
-                        label="Delete row"
+                        label={t("table.deleteRow")}
                         tone="danger"
                         disabled={effectiveRowCount <= 1}
                         onClick={() => onDelete(row.id)}

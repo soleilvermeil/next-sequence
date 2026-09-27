@@ -1,12 +1,15 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import { Input } from "@/components/atoms/Input";
 import { Textarea } from "@/components/atoms/Textarea";
 import { Select } from "@/components/atoms/Select";
 import { IconButton } from "@/components/atoms/IconButton";
 import { SyncIcon } from "@/components/atoms/icons";
 import type { ActivityRow, ColumnDef, FieldKey } from "@/lib/types";
+import type { NamedActivityType } from "@/lib/activity-types";
 import { getRowFieldValue } from "@/lib/sequence";
+import { activityTypeLabel, getActiveLocale } from "@/lib/i18n";
 import {
   formatDiffValue,
   type FieldDiffKind,
@@ -33,6 +36,8 @@ export function SequenceCell({
   previousValue?: string | number | null;
   readOnly?: boolean;
 }) {
+  const { t } = useTranslation();
+  const locale = getActiveLocale();
   const value = getRowFieldValue(row, column.key);
 
   if (readOnly) {
@@ -90,11 +95,11 @@ export function SequenceCell({
             value={typeof value === "string" && value ? value : ""}
             onChange={(e) => onChange("startTime", e.target.value || null)}
             className={["min-w-0 flex-1 tabular-nums", controlTone].join(" ")}
-            aria-label="Start time"
+            aria-label={t("table.startTime")}
           />
           {row.startTimeManual && onClearManualStart && (
             <IconButton
-              label="Use time from previous activity"
+              label={t("table.usePreviousTime")}
               tone="muted"
               onClick={onClearManualStart}
             >
@@ -121,7 +126,7 @@ export function SequenceCell({
           }
           className={["tabular-nums", controlTone].join(" ")}
           aria-label={column.label}
-          placeholder="min"
+          placeholder={t("table.durationPlaceholder")}
         />
       </div>
     );
@@ -133,10 +138,16 @@ export function SequenceCell({
         {previousBlock}
         <Select
           compact
-          placeholder="—"
+          placeholder={t("common.emDash")}
           value={typeof value === "string" ? value : ""}
           onChange={(e) => onChange(column.key, e.target.value)}
-          options={column.options.map((o) => ({ value: o, label: o }))}
+          options={column.options.map((o) => ({
+            value: o,
+            label:
+              column.key === "activityType"
+                ? activityTypeLabel(o as NamedActivityType, locale)
+                : o,
+          }))}
           aria-label={column.label}
           className={controlTone}
         />
@@ -155,7 +166,9 @@ export function SequenceCell({
           value={typeof value === "string" ? value : ""}
           onChange={(e) => onChange(column.key, e.target.value)}
           aria-label={column.label}
-          placeholder={column.key === "activity" ? "Describe the activity…" : undefined}
+          placeholder={
+            column.key === "activity" ? t("table.describeActivity") : undefined
+          }
         />
       </div>
     );

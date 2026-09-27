@@ -13,7 +13,13 @@ import { PlayStartModal } from "@/components/molecules/PlayStartModal";
 import { RowCommentModal } from "@/components/molecules/RowCommentModal";
 import { Badge } from "@/components/atoms/Badge";
 import { Button } from "@/components/atoms/Button";
-import { getConfig, getConfigColumnDefs } from "@/lib/configs";
+import { useLocale } from "@/components/providers/I18nProvider";
+import { getConfig } from "@/lib/configs";
+import {
+  configDescription,
+  configLabel,
+  localizeColumns,
+} from "@/lib/i18n";
 import {
   analyzeConfigSwitch,
   clearManualStart,
@@ -48,6 +54,7 @@ function newChatId() {
 }
 
 export function LessonSequenceApp() {
+  const { t, locale } = useLocale();
   const [accepted, setAccepted] = useState<SequenceState>(() =>
     recomputeTimesState(createEmptySequence("simple")),
   );
@@ -70,8 +77,8 @@ export function LessonSequenceApp() {
 
   const config = getConfig(effective.configId);
   const columns = useMemo(
-    () => getConfigColumnDefs(effective.configId),
-    [effective.configId],
+    () => localizeColumns(config.columns, locale),
+    [config.columns, locale],
   );
 
   const displayRows = useMemo(() => {
@@ -127,17 +134,24 @@ export function LessonSequenceApp() {
         buffer,
         effective,
         file.name,
+        locale,
       );
       setAccepted(next);
       setPending(null);
-      const messages = ["Sequence imported."];
+      const messages = [t("toast.imported")];
       if (warnings.length) messages.push(...warnings);
       if (next.configId !== effective.configId) {
-        messages.push(`Switched to ${getConfig(next.configId).label} view.`);
+        messages.push(
+          t("toast.switchedView", {
+            view: configLabel(next.configId, locale),
+          }),
+        );
       }
       showToast(messages.join(" "));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Import failed.");
+      showToast(
+        err instanceof Error ? err.message : t("toast.importFailed"),
+      );
     }
   };
 
@@ -207,7 +221,7 @@ export function LessonSequenceApp() {
         ]);
       } catch (err) {
         setChatError(
-          err instanceof Error ? err.message : "Something went wrong.",
+          err instanceof Error ? err.message : t("ai.somethingWrong"),
         );
       } finally {
         setChatBusy(false);
@@ -237,19 +251,18 @@ export function LessonSequenceApp() {
         <div className="mx-auto flex max-w-[1600px] items-end justify-between gap-4">
           <div>
             <p className="font-[family-name:var(--font-display)] text-2xl tracking-tight text-slate-900 sm:text-3xl">
-              Sequence
+              {t("brand.name")}
             </p>
             <p className="mt-1 max-w-xl text-sm leading-relaxed text-slate-600">
-              Plan lesson activities in a configurable table, then play them as a
-              timed teleprompter.
+              {t("brand.tagline")}
             </p>
           </div>
           <div className="hidden items-center gap-2 sm:flex">
-            <Badge tone="neutral">{config.label}</Badge>
+            <Badge tone="neutral">{configLabel(effective.configId, locale)}</Badge>
             <Badge tone="accent">
               {formatDurationShort(totalDurationMinutes(effective.rows))}
             </Badge>
-            {hasPending && <Badge tone="accent">AI changes pending</Badge>}
+            {hasPending && <Badge tone="accent">{t("header.aiPending")}</Badge>}
           </div>
         </div>
       </header>
@@ -269,23 +282,18 @@ export function LessonSequenceApp() {
         }
         onPlay={() => setPlayOpen(true)}
         onOpenAi={() => setAiOpen(true)}
-        onExport={() => exportSequenceToXlsx(effective)}
-        onExportPdf={() => exportSequenceToPdf(effective)}
+        onExport={() => exportSequenceToXlsx(effective, locale)}
+        onExportPdf={() => exportSequenceToPdf(effective, locale)}
         onImportFile={handleImport}
       />
 
       <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-4 sm:px-6 lg:px-8">
         <p className="mb-3 text-xs leading-relaxed text-slate-500">
-          {config.description} Sticky activity column and actions stay visible while
-          scrolling. Drag the grip handle or use arrows to reorder. Start times
-          chain from the previous end unless you set them manually.
+          {configDescription(effective.configId, locale)} {t("table.hint")}
           {hasPending && (
             <>
               {" "}
-              <span className="text-teal-800">
-                Teal marks AI additions/edits; red strikethrough marks removals.
-                Keep or undo from the assistant panel.
-              </span>
+              <span className="text-teal-800">{t("table.pendingHint")}</span>
             </>
           )}
         </p>
@@ -336,7 +344,7 @@ export function LessonSequenceApp() {
               }))
             }
           >
-            + Add activity at end
+            {t("table.addAtEnd")}
           </Button>
         </div>
       </main>
@@ -358,12 +366,12 @@ export function LessonSequenceApp() {
         open={Boolean(commentRow?.aiComment)}
         rowLabel={
           commentRow
-            ? `Row ${commentIndex + 1}${
+            ? `${t("common.row")} ${commentIndex + 1}${
                 commentRow.activity.trim()
                   ? ` — ${commentRow.activity.trim()}`
                   : ""
               }`
-            : "Row"
+            : t("common.row")
         }
         comment={commentRow?.aiComment ?? ""}
         onClose={() => setCommentRowId(null)}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/atoms/Button";
 import { Modal, ModalCancelButton } from "@/components/molecules/Modal";
 
@@ -18,20 +19,21 @@ export function RowCommentModal({
   onDelete: () => void;
   onAskSolve: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Modal
       open={open}
-      title="AI comment"
+      title={t("comment.title")}
       onClose={onClose}
       size="sm"
       footer={
         <>
           <ModalCancelButton onClick={onClose} />
           <Button variant="danger" onClick={onDelete}>
-            Delete comment
+            {t("comment.delete")}
           </Button>
           <Button variant="primary" onClick={onAskSolve}>
-            Ask AI to solve
+            {t("comment.askSolve")}
           </Button>
         </>
       }

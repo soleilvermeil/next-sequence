@@ -1,6 +1,9 @@
+import { en, fr, type MessageCatalog } from "@/lib/i18n/messages";
+import { SUPPORTED_LOCALES } from "@/lib/i18n/locale";
+
 /**
- * Canonical activity-type (work modality) labels.
- * Add new options here; callers should go through parseActivityType.
+ * Canonical activity-type (work modality) values — always English in storage.
+ * UI / export labels come from i18n catalogs.
  */
 export const ACTIVITY_TYPE_OPTIONS = [
   "Teacher presentation",
@@ -14,29 +17,50 @@ export const ACTIVITY_TYPE_OPTIONS = [
 export type NamedActivityType = (typeof ACTIVITY_TYPE_OPTIONS)[number];
 export type ActivityType = NamedActivityType | "";
 
-/**
- * Legacy labels from earlier app versions / exports → current options.
- * Keys are lowercased for matching.
- */
-const LEGACY_ACTIVITY_TYPE_ALIASES: Record<string, NamedActivityType> = {
-  "student work": "Individual work",
-  "whole-class interaction": "Whole-class discussion",
-  // "Teacher presentation" is unchanged and matched as a current option.
+/** Message-catalog keys for each canonical activity type. */
+export const ACTIVITY_TYPE_I18N_KEYS: Record<
+  NamedActivityType,
+  keyof MessageCatalog["activityTypes"]
+> = {
+  "Teacher presentation": "teacherPresentation",
+  "Teacher questioning": "teacherQuestioning",
+  "Whole-class discussion": "wholeClassDiscussion",
+  "Individual work": "individualWork",
+  "Collaborative group work": "collaborativeGroupWork",
+  "Student presentation": "studentPresentation",
 };
 
-/** Resolve a raw cell / API value to a canonical ActivityType (or ""). */
+const CATALOGS = { en, fr } as const;
+
+/**
+ * Lowercased label (any supported locale + legacy English) → canonical type.
+ */
+function buildActivityTypeAliases(): Record<string, NamedActivityType> {
+  const aliases: Record<string, NamedActivityType> = {
+    // Pre-modality-rename English labels
+    "student work": "Individual work",
+    "whole-class interaction": "Whole-class discussion",
+  };
+
+  for (const type of ACTIVITY_TYPE_OPTIONS) {
+    aliases[type.toLowerCase()] = type;
+    const msgKey = ACTIVITY_TYPE_I18N_KEYS[type];
+    for (const locale of SUPPORTED_LOCALES) {
+      const label = CATALOGS[locale].activityTypes[msgKey];
+      aliases[label.toLowerCase()] = type;
+    }
+  }
+  return aliases;
+}
+
+const ACTIVITY_TYPE_ALIASES = buildActivityTypeAliases();
+
+/** Resolve a raw cell / API / localized label to a canonical ActivityType. */
 export function parseActivityType(value: unknown): ActivityType {
   if (value === null || value === undefined) return "";
   const s = String(value).trim();
   if (!s) return "";
-
-  const normalized = s.toLowerCase();
-  const current = ACTIVITY_TYPE_OPTIONS.find(
-    (option) => option.toLowerCase() === normalized,
-  );
-  if (current) return current;
-
-  return LEGACY_ACTIVITY_TYPE_ALIASES[normalized] ?? "";
+  return ACTIVITY_TYPE_ALIASES[s.toLowerCase()] ?? "";
 }
 
 export function isNamedActivityType(value: string): value is NamedActivityType {

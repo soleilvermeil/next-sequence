@@ -1,8 +1,11 @@
 import type { ColumnDef, FieldKey } from "./types";
 import { ACTIVITY_TYPE_OPTIONS } from "./activity-types";
+import { en, fr } from "@/lib/i18n/messages";
+import { SUPPORTED_LOCALES } from "@/lib/i18n/locale";
 
 /**
- * Central column registry. Add new columns here; configs reference keys only.
+ * Central column registry. Labels shown in UI/export are localized via i18n;
+ * these English strings remain as fallbacks / defaults.
  */
 export const COLUMN_REGISTRY: Record<FieldKey, ColumnDef> = {
   activity: {
@@ -74,11 +77,32 @@ export function getColumns(keys: FieldKey[]): ColumnDef[] {
   return keys.map(getColumn);
 }
 
-/** Resolve export header → field key (case-insensitive, trimmed). */
+/** Resolve export header → field key (any supported locale, case-insensitive). */
 export function fieldKeyFromExportLabel(header: string): FieldKey | null {
   const normalized = header.trim().toLowerCase();
+  if (!normalized) return null;
+
+  const catalogs = { en, fr } as const;
+  for (const locale of SUPPORTED_LOCALES) {
+    const cols = catalogs[locale].columns;
+    for (const key of Object.keys(COLUMN_REGISTRY) as FieldKey[]) {
+      const entry = cols[key as keyof typeof cols];
+      if (!entry) continue;
+      if (entry.exportLabel.toLowerCase() === normalized) return key;
+      if (entry.label.toLowerCase() === normalized) return key;
+      if (
+        "headerWithUnit" in entry &&
+        typeof entry.headerWithUnit === "string" &&
+        entry.headerWithUnit.toLowerCase() === normalized
+      ) {
+        return key;
+      }
+    }
+  }
+
   for (const col of Object.values(COLUMN_REGISTRY)) {
     if (col.exportLabel.toLowerCase() === normalized) return col.key;
+    if (col.label.toLowerCase() === normalized) return col.key;
   }
   return null;
 }

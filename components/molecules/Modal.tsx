@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/atoms/Button";
 import { IconButton } from "@/components/atoms/IconButton";
 import { CloseIcon } from "@/components/atoms/icons";
@@ -28,6 +29,7 @@ export function Modal({
   footer,
   size = "md",
 }: ModalProps) {
+  const { t } = useTranslation();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -53,7 +55,7 @@ export function Modal({
       <button
         type="button"
         className="absolute inset-0 bg-slate-900/40 backdrop-blur-[1px]"
-        aria-label="Close dialog"
+        aria-label={t("common.close")}
         onClick={onClose}
       />
       <div
@@ -72,7 +74,7 @@ export function Modal({
           <h2 id={titleId} className="text-base font-semibold text-slate-900">
             {title}
           </h2>
-          <IconButton label="Close" onClick={onClose}>
+          <IconButton label={t("common.close")} onClick={onClose}>
             <CloseIcon />
           </IconButton>
         </div>
@@ -88,9 +90,10 @@ export function Modal({
 }
 
 export function ModalCancelButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation();
   return (
     <Button variant="outline" onClick={onClick}>
-      Cancel
+      {t("common.cancel")}
     </Button>
   );
 }

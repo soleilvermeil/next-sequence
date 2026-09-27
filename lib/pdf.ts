@@ -1,17 +1,33 @@
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import type { SequenceState } from "./types";
-import { getColumn } from "./columns";
 import { getConfig } from "./configs";
 import { getRowFieldValue, totalDurationMinutes } from "./sequence";
 import { formatDurationShort } from "./time";
+import {
+  activityTypeLabel,
+  configLabel,
+  getActiveLocale,
+  localizeColumn,
+  tFor,
+  type AppLocale,
+} from "@/lib/i18n";
+import type { NamedActivityType } from "./activity-types";
 
 function safeFilename(title: string): string {
   return title.replace(/[^\w\s-]/g, "").trim() || "lesson-sequence";
 }
 
-function cellDisplay(value: string | number | null): string {
-  if (value === null || value === undefined || value === "") return "—";
+function cellDisplay(
+  key: string,
+  value: string | number | null,
+  locale: AppLocale,
+  emDash: string,
+): string {
+  if (value === null || value === undefined || value === "") return emDash;
+  if (key === "activityType" && typeof value === "string") {
+    return activityTypeLabel(value as NamedActivityType | "", locale) || emDash;
+  }
   return String(value);
 }
 
@@ -19,10 +35,15 @@ function cellDisplay(value: string | number | null): string {
  * Export the visible configuration as a multi-page PDF.
  * Headers repeat on every page; rows are kept intact when they fit.
  */
-export function exportSequenceToPdf(state: SequenceState): void {
+export function exportSequenceToPdf(
+  state: SequenceState,
+  locale: AppLocale = getActiveLocale(),
+): void {
+  const t = tFor(locale);
   const config = getConfig(state.configId);
-  const columns = config.columns.map(getColumn);
+  const columns = config.columns.map((key) => localizeColumn(key, locale));
   const wide = columns.length >= 5;
+  const emDash = t("common.emDash");
 
   const doc = new jsPDF({
     orientation: wide ? "landscape" : "portrait",
@@ -33,8 +54,11 @@ export function exportSequenceToPdf(state: SequenceState): void {
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const marginX = 12;
-  const title = state.title.trim() || "Untitled lesson";
+  const title = state.title.trim() || t("common.untitledLesson");
   const durationLabel = formatDurationShort(totalDurationMinutes(state.rows));
+  const cfgLabel = configLabel(state.configId, locale);
+  const count = state.rows.length;
+  const suffix = t(count === 1 ? "pdf.activitySuffix_one" : "pdf.activitySuffix_other");
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(14);
@@ -45,19 +69,32 @@ export function exportSequenceToPdf(state: SequenceState): void {
   doc.setFontSize(9);
   doc.setTextColor(100, 116, 139);
   doc.text(
-    `${config.label} · ${state.rows.length} activit${state.rows.length === 1 ? "y" : "ies"} · ${durationLabel}`,
+    t("pdf.meta", {
+      config: cfgLabel,
+      count,
+      suffix,
+      duration: durationLabel,
+    }),
     marginX,
     22,
   );
 
-  const head = [["#", ...columns.map((c) => (c.key === "duration" ? "Duration (min)" : c.label))]];
+  const head = [
+    [
+      "#",
+      ...columns.map((c) =>
+        c.key === "duration" ? t("columns.duration.headerWithUnit") : c.label,
+      ),
+    ],
+  ];
 
   const body = state.rows.map((row, index) => [
     String(index + 1),
-    ...columns.map((col) => cellDisplay(getRowFieldValue(row, col.key))),
+    ...columns.map((col) =>
+      cellDisplay(col.key, getRowFieldValue(row, col.key), locale, emDash),
+    ),
   ]);
 
-  // Weight columns: activity & text fields get more space; times/numbers stay narrow.
   const totalWeight =
     0.45 +
     columns.reduce((sum, col) => {
@@ -130,8 +167,8 @@ export function exportSequenceToPdf(state: SequenceState): void {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8);
       doc.setTextColor(148, 163, 184);
-      doc.text("Sequence", marginX, pageHeight - 8);
-      doc.text(`Page ${page}`, pageWidth - marginX, pageHeight - 8, {
+      doc.text(t("brand.name"), marginX, pageHeight - 8);
+      doc.text(t("pdf.page", { page }), pageWidth - marginX, pageHeight - 8, {
         align: "right",
       });
 
@@ -143,7 +180,7 @@ export function exportSequenceToPdf(state: SequenceState): void {
         doc.setFont("helvetica", "normal");
         doc.setFontSize(8);
         doc.setTextColor(100, 116, 139);
-        doc.text(`${config.label} (continued)`, marginX, 19);
+        doc.text(t("pdf.continued", { config: cfgLabel }), marginX, 19);
       }
     },
   });
@@ -156,9 +193,12 @@ export function exportSequenceToPdf(state: SequenceState): void {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184);
-    doc.text(`Page ${i} of ${totalPages}`, pageWidth - marginX, pageHeight - 8, {
-      align: "right",
-    });
+    doc.text(
+      t("pdf.pageOf", { page: i, total: totalPages }),
+      pageWidth - marginX,
+      pageHeight - 8,
+      { align: "right" },
+    );
   }
 
   doc.save(`${safeFilename(title)}.pdf`);

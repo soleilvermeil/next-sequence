@@ -1,0 +1,370 @@
+/**
+ * Translation catalogs for Sequence.
+ * Add a new locale by copying `en`, translating values, and registering it in
+ * `SUPPORTED_LOCALES` + `resources` (see `./i18n.ts`).
+ */
+export const en = {
+  brand: {
+    name: "Sequence",
+    tagline:
+      "Plan lesson activities in a configurable table, then play them as a timed teleprompter.",
+  },
+  language: {
+    label: "Language",
+    switchTo: "Language",
+  },
+  header: {
+    aiPending: "AI changes pending",
+  },
+  toolbar: {
+    lessonTitle: "Lesson title",
+    lessonTitlePlaceholder: "Lesson title",
+    tableConfig: "Table configuration",
+    play: "Play sequence",
+    aiAssistant: "AI assistant",
+    addRow: "Add row",
+    exportXlsx: "Export xlsx",
+    exportPdf: "Export PDF",
+    importXlsx: "Import xlsx",
+  },
+  table: {
+    hint: "Sticky activity column and actions stay visible while scrolling. Drag the grip handle or use arrows to reorder. Start times chain from the previous end unless you set them manually.",
+    pendingHint:
+      "Teal marks AI additions/edits; red strikethrough marks removals. Keep or undo from the assistant panel.",
+    addAtEnd: "+ Add activity at end",
+    dragToReorder: "Drag to reorder",
+    viewAiComment: "View AI comment",
+    moveUp: "Move up",
+    moveDown: "Move down",
+    insertBelow: "Insert row below",
+    deleteRow: "Delete row",
+    describeActivity: "Describe the activity…",
+    usePreviousTime: "Use time from previous activity",
+    startTime: "Start time",
+    durationPlaceholder: "min",
+    actions: "Actions",
+    auto: "auto",
+    durationUnit: "(min)",
+  },
+  columns: {
+    activity: { label: "Activity", exportLabel: "Activity" },
+    duration: { label: "Duration", exportLabel: "Duration", headerWithUnit: "Duration (min)" },
+    anticipatedDifficulties: {
+      label: "Anticipated difficulties",
+      exportLabel: "Anticipated difficulties",
+    },
+    supportStrategies: {
+      label: "Support strategies",
+      exportLabel: "Support strategies",
+    },
+    activityType: { label: "Activity type", exportLabel: "Activity type" },
+    startTime: { label: "Start time", exportLabel: "Start time" },
+    endTime: { label: "End time", exportLabel: "End time" },
+  },
+  activityTypes: {
+    teacherPresentation: "Teacher presentation",
+    teacherQuestioning: "Teacher questioning",
+    wholeClassDiscussion: "Whole-class discussion",
+    individualWork: "Individual work",
+    collaborativeGroupWork: "Collaborative group work",
+    studentPresentation: "Student presentation",
+  },
+  configs: {
+    minimalistic: {
+      label: "Minimalistic",
+      description: "Activity and duration only.",
+    },
+    simple: {
+      label: "Simple",
+      description: "Core plan with difficulty anticipation.",
+    },
+    detailed: {
+      label: "Detailed",
+      description: "Full plan with activity types and timed schedule.",
+    },
+  },
+  common: {
+    cancel: "Cancel",
+    close: "Close dialog",
+    untitledLesson: "Untitled lesson",
+    untitledActivity: "Untitled activity",
+    row: "Row",
+    activityN: "Activity {{n}}",
+    emDash: "—",
+  },
+  toast: {
+    imported: "Sequence imported.",
+    switchedView: "Switched to {{view}} view.",
+    importFailed: "Import failed.",
+  },
+  import: {
+    noSheets: "The workbook has no sheets.",
+    emptySheet: "The sheet is empty.",
+    noColumns:
+      "No matching columns found. Expected names such as: {{examples}}.",
+    ignoredColumns: "Ignored unmatched columns: {{columns}}.",
+  },
+  configSwitch: {
+    title: "Switch table configuration?",
+    continueTo: "Continue to {{label}}",
+    body: "Switching from {{from}} to {{to}} will hide columns that contain data. Values are kept in memory and will reappear if you switch back to a configuration that includes them — but they will no longer be visible or editable in the new layout.",
+    dataHidden_one: "— data in {{count}} row will be hidden",
+    dataHidden_other: "— data in {{count}} rows will be hidden",
+  },
+  playStart: {
+    title: "Play sequence",
+    start: "Start",
+    intro:
+      "Run the lesson as a teleprompter. The current activity stays emphasized; timing advances automatically from durations{{syncHint}}.",
+    syncHint: " (and optional schedule sync)",
+    timing: "Timing",
+    syncOption: "Sync with scheduled start times",
+    nowOption: "Start now (ignore wall-clock times)",
+    syncHelp:
+      "Sync uses the first activity's start time as the schedule anchor. If no start time is set, play begins immediately.",
+    noTiming:
+      "This configuration has no schedule columns. Playback will start now and advance by each activity's duration.",
+  },
+  play: {
+    exit: "Exit play mode",
+    wallClock: "Wall-clock start",
+    startedNow: "Started now",
+    officialTimeline: "Official timeline",
+    yourTimeline: "Your timeline",
+    syncToSchedule: "Sync to schedule",
+    difficulties: "Difficulties",
+    support: "Support",
+    paused: "Paused",
+    official: "Official",
+    inProgress: "In progress",
+    minLeft: "~{{count}} min left",
+    ending: "ending",
+    desynced: "Desynced",
+    onSchedule: "On schedule",
+    previous: "Previous",
+    next: "Next",
+    pause: "Pause",
+    resume: "Resume",
+    footerTotal: "Total {{duration}} · Clock {{clock}}",
+    footerOfficial: "· Official #{{n}}",
+    footerCustomPaused: "· Custom paused",
+    footerCustom: "· Custom #{{n}}",
+  },
+  ai: {
+    title: "AI assistant",
+    subtitle: "Can read and edit your sequence",
+    close: "Close assistant",
+    empty:
+      "Ask for a review, timing tweaks, or new activities. I can comment on specific rows and update the table with tools.",
+    working: "Working…",
+    dismiss: "Dismiss",
+    keepAll: "Keep all",
+    undoAll: "Undo all",
+    placeholder: "Ask about this lesson…",
+    send: "Send",
+    hint: "Enter to send · Shift+Enter for newline",
+    somethingWrong: "Something went wrong.",
+  },
+  comment: {
+    title: "AI comment",
+    delete: "Delete comment",
+    askSolve: "Ask AI to solve",
+  },
+  pdf: {
+    meta: "{{config}} · {{count}} activit{{suffix}} · {{duration}}",
+    activitySuffix_one: "y",
+    activitySuffix_other: "ies",
+    continued: "{{config}} (continued)",
+    page: "Page {{page}}",
+    pageOf: "Page {{page}} of {{total}}",
+    sheetName: "Sequence",
+  },
+} as const;
+
+type DeepStringify<T> = {
+  [K in keyof T]: T[K] extends string
+    ? string
+    : T[K] extends Record<string, unknown>
+      ? DeepStringify<T[K]>
+      : T[K];
+};
+
+export type MessageCatalog = DeepStringify<typeof en>;
+
+export const fr: MessageCatalog = {
+  brand: {
+    name: "Sequence",
+    tagline:
+      "Planifiez les activités d'une leçon dans un tableau configurable, puis jouez-les comme un télésouffleur chronométré.",
+  },
+  language: {
+    label: "Langue",
+    switchTo: "Langue",
+  },
+  header: {
+    aiPending: "Modifications IA en attente",
+  },
+  toolbar: {
+    lessonTitle: "Titre de la leçon",
+    lessonTitlePlaceholder: "Titre de la leçon",
+    tableConfig: "Configuration du tableau",
+    play: "Lire la séquence",
+    aiAssistant: "Assistant IA",
+    addRow: "Ajouter une ligne",
+    exportXlsx: "Exporter xlsx",
+    exportPdf: "Exporter PDF",
+    importXlsx: "Importer xlsx",
+  },
+  table: {
+    hint: "La colonne Activité et les actions restent visibles en défilant. Faites glisser la poignée ou utilisez les flèches pour réordonner. Les heures de début s'enchaînent depuis la fin précédente sauf saisie manuelle.",
+    pendingHint:
+      "Le teal marque les ajouts/modifications IA ; le rouge barré marque les suppressions. Conservez ou annulez depuis le panneau assistant.",
+    addAtEnd: "+ Ajouter une activité à la fin",
+    dragToReorder: "Glisser pour réordonner",
+    viewAiComment: "Voir le commentaire IA",
+    moveUp: "Monter",
+    moveDown: "Descendre",
+    insertBelow: "Insérer une ligne en dessous",
+    deleteRow: "Supprimer la ligne",
+    describeActivity: "Décrire l'activité…",
+    usePreviousTime: "Utiliser l'heure de l'activité précédente",
+    startTime: "Heure de début",
+    durationPlaceholder: "min",
+    actions: "Actions",
+    auto: "auto",
+    durationUnit: "(min)",
+  },
+  columns: {
+    activity: { label: "Activité", exportLabel: "Activité" },
+    duration: { label: "Durée", exportLabel: "Durée", headerWithUnit: "Durée (min)" },
+    anticipatedDifficulties: {
+      label: "Difficultés anticipées",
+      exportLabel: "Difficultés anticipées",
+    },
+    supportStrategies: {
+      label: "Stratégies d'accompagnement",
+      exportLabel: "Stratégies d'accompagnement",
+    },
+    activityType: { label: "Modalité", exportLabel: "Modalité" },
+    startTime: { label: "Heure de début", exportLabel: "Heure de début" },
+    endTime: { label: "Heure de fin", exportLabel: "Heure de fin" },
+  },
+  activityTypes: {
+    teacherPresentation: "Présentation de l'enseignant",
+    teacherQuestioning: "Questionnement de l'enseignant",
+    wholeClassDiscussion: "Discussion collective",
+    individualWork: "Travail individuel",
+    collaborativeGroupWork: "Travail collaboratif en groupe",
+    studentPresentation: "Présentation d'élève",
+  },
+  configs: {
+    minimalistic: {
+      label: "Minimaliste",
+      description: "Activité et durée uniquement.",
+    },
+    simple: {
+      label: "Simple",
+      description: "Plan de base avec anticipation des difficultés.",
+    },
+    detailed: {
+      label: "Détaillé",
+      description: "Plan complet avec modalités et horaire.",
+    },
+  },
+  common: {
+    cancel: "Annuler",
+    close: "Fermer la boîte de dialogue",
+    untitledLesson: "Leçon sans titre",
+    untitledActivity: "Activité sans titre",
+    row: "Ligne",
+    activityN: "Activité {{n}}",
+    emDash: "—",
+  },
+  toast: {
+    imported: "Séquence importée.",
+    switchedView: "Passage à la vue {{view}}.",
+    importFailed: "Échec de l'import.",
+  },
+  import: {
+    noSheets: "Le classeur ne contient aucune feuille.",
+    emptySheet: "La feuille est vide.",
+    noColumns:
+      "Aucune colonne reconnue. Noms attendus, par exemple : {{examples}}.",
+    ignoredColumns: "Colonnes ignorées : {{columns}}.",
+  },
+  configSwitch: {
+    title: "Changer de configuration du tableau ?",
+    continueTo: "Continuer vers {{label}}",
+    body: "Passer de {{from}} à {{to}} masquera des colonnes qui contiennent des données. Les valeurs sont conservées en mémoire et réapparaîtront si vous revenez à une configuration qui les inclut — mais elles ne seront plus visibles ni modifiables dans la nouvelle disposition.",
+    dataHidden_one: "— des données dans {{count}} ligne seront masquées",
+    dataHidden_other: "— des données dans {{count}} lignes seront masquées",
+  },
+  playStart: {
+    title: "Lire la séquence",
+    start: "Démarrer",
+    intro:
+      "Lancez la leçon comme un télésouffleur. L'activité en cours reste mise en avant ; le temps avance automatiquement selon les durées{{syncHint}}.",
+    syncHint: " (et synchronisation optionnelle à l'horaire)",
+    timing: "Temporisation",
+    syncOption: "Synchroniser avec les heures prévues",
+    nowOption: "Démarrer maintenant (ignorer l'horloge)",
+    syncHelp:
+      "La synchronisation utilise l'heure de début de la première activité comme ancre. Si aucune heure n'est définie, la lecture commence immédiatement.",
+    noTiming:
+      "Cette configuration n'a pas de colonnes d'horaire. La lecture démarre maintenant et avance selon la durée de chaque activité.",
+  },
+  play: {
+    exit: "Quitter le mode lecture",
+    wallClock: "Départ à l'heure prévue",
+    startedNow: "Démarré maintenant",
+    officialTimeline: "Timeline officielle",
+    yourTimeline: "Votre timeline",
+    syncToSchedule: "Resynchroniser",
+    difficulties: "Difficultés",
+    support: "Accompagnement",
+    paused: "En pause",
+    official: "Officiel",
+    inProgress: "En cours",
+    minLeft: "~{{count}} min restantes",
+    ending: "fin",
+    desynced: "Désynchronisé",
+    onSchedule: "À l'heure",
+    previous: "Précédent",
+    next: "Suivant",
+    pause: "Pause",
+    resume: "Reprendre",
+    footerTotal: "Total {{duration}} · Horloge {{clock}}",
+    footerOfficial: "· Officiel n°{{n}}",
+    footerCustomPaused: "· Personnalisé en pause",
+    footerCustom: "· Perso. n°{{n}}",
+  },
+  ai: {
+    title: "Assistant IA",
+    subtitle: "Peut lire et modifier votre séquence",
+    close: "Fermer l'assistant",
+    empty:
+      "Demandez une relecture, des ajustements de timing ou de nouvelles activités. Je peux commenter des lignes et mettre à jour le tableau.",
+    working: "Réflexion…",
+    dismiss: "Fermer",
+    keepAll: "Tout conserver",
+    undoAll: "Tout annuler",
+    placeholder: "Posez une question sur cette leçon…",
+    send: "Envoyer",
+    hint: "Entrée pour envoyer · Maj+Entrée pour une nouvelle ligne",
+    somethingWrong: "Une erreur s'est produite.",
+  },
+  comment: {
+    title: "Commentaire IA",
+    delete: "Supprimer le commentaire",
+    askSolve: "Demander à l'IA de résoudre",
+  },
+  pdf: {
+    meta: "{{config}} · {{count}} activité{{suffix}} · {{duration}}",
+    activitySuffix_one: "",
+    activitySuffix_other: "s",
+    continued: "{{config}} (suite)",
+    page: "Page {{page}}",
+    pageOf: "Page {{page}} sur {{total}}",
+    sheetName: "Séquence",
+  },
+};

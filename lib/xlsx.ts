@@ -5,6 +5,14 @@ import { COLUMN_REGISTRY, fieldKeyFromExportLabel, getColumn } from "./columns";
 import { getConfig, inferConfigFromColumns } from "./configs";
 import { createRow, getRowFieldValue, recomputeTimes } from "./sequence";
 import { addMinutesToTime, formatMinutesAsTime, parseTimeToMinutes } from "./time";
+import {
+  activityTypeLabel,
+  getActiveLocale,
+  localizeColumn,
+  tFor,
+  type AppLocale,
+} from "@/lib/i18n";
+import type { NamedActivityType } from "./activity-types";
 
 function cellToString(value: unknown): string {
   if (value === null || value === undefined) return "";
@@ -72,45 +80,68 @@ function applyImportValue(row: ActivityRow, key: FieldKey, raw: unknown): Activi
   }
 }
 
-export function exportSequenceToXlsx(state: SequenceState): void {
+function exportCellValue(
+  key: FieldKey,
+  value: string | number | null,
+  locale: AppLocale,
+): string | number {
+  if (value === null || value === undefined) return "";
+  if (key === "activityType" && typeof value === "string") {
+    return activityTypeLabel(value as NamedActivityType | "", locale);
+  }
+  return value as string | number;
+}
+
+export function exportSequenceToXlsx(
+  state: SequenceState,
+  locale: AppLocale = getActiveLocale(),
+): void {
   const config = getConfig(state.configId);
-  const columns = config.columns.map(getColumn);
+  const columns = config.columns.map((key) => localizeColumn(key, locale));
   const headers = columns.map((c) => c.exportLabel);
+  const t = tFor(locale);
 
   const data = state.rows.map((row) => {
     const record: Record<string, string | number> = {};
     for (const col of columns) {
       const v = getRowFieldValue(row, col.key);
-      record[col.exportLabel] =
-        v === null || v === undefined ? "" : (v as string | number);
+      record[col.exportLabel] = exportCellValue(col.key, v, locale);
     }
     return record;
   });
 
   const sheet = XLSX.utils.json_to_sheet(data, { header: headers });
   const book = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(book, sheet, "Sequence");
+  XLSX.utils.book_append_sheet(book, sheet, t("pdf.sheetName"));
 
-  const safeTitle = state.title.replace(/[^\w\s-]/g, "").trim() || "lesson-sequence";
+  const safeTitle =
+    state.title.replace(/[^\w\s-]/g, "").trim() ||
+    t("common.untitledLesson").replace(/[^\w\s-]/g, "").trim() ||
+    "lesson-sequence";
   XLSX.writeFile(book, `${safeTitle}.xlsx`);
 }
 
 /** Lesson title from an uploaded workbook name (strip path + extension). */
-export function titleFromImportFilename(filename: string): string {
+export function titleFromImportFilename(
+  filename: string,
+  locale: AppLocale = getActiveLocale(),
+): string {
   const base = filename.split(/[/\\]/).pop() ?? filename;
   const withoutExt = base.replace(/\.(xlsx|xls)$/i, "").trim();
-  return withoutExt || "Untitled lesson";
+  return withoutExt || tFor(locale)("common.untitledLesson");
 }
 
 export function importSequenceFromXlsx(
   buffer: ArrayBuffer,
   current: SequenceState,
   filename?: string,
+  locale: AppLocale = getActiveLocale(),
 ): { state: SequenceState; warnings: string[] } {
+  const t = tFor(locale);
   const book = XLSX.read(buffer, { type: "array" });
   const sheetName = book.SheetNames[0];
   if (!sheetName) {
-    throw new Error("The workbook has no sheets.");
+    throw new Error(t("import.noSheets"));
   }
   const sheet = book.Sheets[sheetName];
   const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, {
@@ -119,7 +150,7 @@ export function importSequenceFromXlsx(
   });
 
   if (rows.length === 0) {
-    throw new Error("The sheet is empty.");
+    throw new Error(t("import.emptySheet"));
   }
 
   const headers = Object.keys(rows[0] ?? {});
@@ -134,15 +165,17 @@ export function importSequenceFromXlsx(
 
   if (mapped.length === 0) {
     throw new Error(
-      `No matching columns found. Expected names such as: ${Object.values(COLUMN_REGISTRY)
-        .map((c) => c.exportLabel)
-        .join(", ")}.`,
+      t("import.noColumns", {
+        examples: Object.values(COLUMN_REGISTRY)
+          .map((c) => localizeColumn(c.key, locale).exportLabel)
+          .join(", "),
+      }),
     );
   }
 
   const warnings: string[] = [];
   if (unknown.length) {
-    warnings.push(`Ignored unmatched columns: ${unknown.join(", ")}.`);
+    warnings.push(t("import.ignoredColumns", { columns: unknown.join(", ") }));
   }
 
   const importedRows = recomputeTimes(
@@ -160,7 +193,7 @@ export function importSequenceFromXlsx(
   return {
     state: {
       ...current,
-      title: filename ? titleFromImportFilename(filename) : current.title,
+      title: filename ? titleFromImportFilename(filename, locale) : current.title,
       configId: inferConfigFromColumns(mapped.map((m) => m.key)),
       rows: importedRows.length > 0 ? importedRows : [createRow()],
     },

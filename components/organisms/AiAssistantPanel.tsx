@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/atoms/Button";
 import { IconButton } from "@/components/atoms/IconButton";
 import { Spinner } from "@/components/atoms/Spinner";
@@ -34,6 +35,7 @@ export function AiAssistantPanel({
   onKeepAll: () => void;
   onUndoAll: () => void;
 }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -70,7 +72,7 @@ export function AiAssistantPanel({
   return (
     <aside
       className="fixed bottom-4 right-4 z-40 flex h-[min(28rem,calc(100vh-5rem))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl"
-      aria-label="AI assistant"
+      aria-label={t("ai.title")}
     >
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/90 px-3 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
@@ -78,13 +80,13 @@ export function AiAssistantPanel({
             <SparklesIcon className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-slate-900">AI assistant</p>
+            <p className="truncate text-sm font-semibold text-slate-900">{t("ai.title")}</p>
             <p className="truncate text-[11px] text-slate-500">
-              Can read and edit your sequence
+              {t("ai.subtitle")}
             </p>
           </div>
         </div>
-        <IconButton label="Close assistant" onClick={onClose}>
+        <IconButton label={t("ai.close")} onClick={onClose}>
           <CloseIcon />
         </IconButton>
       </div>
@@ -92,8 +94,7 @@ export function AiAssistantPanel({
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-3 py-3">
         {messages.length === 0 && !busy && (
           <div className="rounded-md bg-slate-50 px-3 py-2.5 text-xs leading-relaxed text-slate-600">
-            Ask for a review, timing tweaks, or new activities. I can comment on
-            specific rows and update the table with tools.
+            {t("ai.empty")}
           </div>
         )}
         {messages.map((m) => (
@@ -112,7 +113,7 @@ export function AiAssistantPanel({
         {busy && (
           <div className="mr-auto flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-2 text-xs text-slate-500">
             <Spinner className="h-3.5 w-3.5" />
-            Working…
+            {t("ai.working")}
           </div>
         )}
       </div>
@@ -126,7 +127,7 @@ export function AiAssistantPanel({
               className="shrink-0 text-red-700 underline"
               onClick={onClearError}
             >
-              Dismiss
+              {t("ai.dismiss")}
             </button>
           </div>
         </div>
@@ -142,7 +143,7 @@ export function AiAssistantPanel({
             disabled={busy}
             onClick={onKeepAll}
           >
-            Keep all
+            {t("ai.keepAll")}
           </Button>
           <Button
             type="button"
@@ -152,7 +153,7 @@ export function AiAssistantPanel({
             disabled={busy}
             onClick={onUndoAll}
           >
-            Undo all
+            {t("ai.undoAll")}
           </Button>
         </div>
       )}
@@ -169,7 +170,7 @@ export function AiAssistantPanel({
             onKeyDown={onKeyDown}
             rows={2}
             disabled={busy}
-            placeholder="Ask about this lesson…"
+            placeholder={t("ai.placeholder")}
             className="min-h-[2.5rem] flex-1 resize-none rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-teal-700/40 focus:outline-none focus:ring-2 focus:ring-teal-700/15 disabled:opacity-60"
           />
           <Button
@@ -178,13 +179,13 @@ export function AiAssistantPanel({
             size="sm"
             disabled={busy || !draft.trim()}
             className="h-9 w-9 shrink-0 !px-0"
-            aria-label="Send"
+            aria-label={t("ai.send")}
           >
             <SendIcon className="h-3.5 w-3.5" />
           </Button>
         </div>
         <p className="mt-1.5 text-[10px] text-slate-400">
-          Enter to send · Shift+Enter for newline
+          {t("ai.hint")}
         </p>
       </form>
     </aside>
