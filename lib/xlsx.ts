@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx";
-import type { ActivityRow, ActivityType, FieldKey, SequenceState } from "./types";
+import type { ActivityRow, FieldKey, SequenceState } from "./types";
+import { parseActivityType } from "./activity-types";
 import { COLUMN_REGISTRY, fieldKeyFromExportLabel, getColumn } from "./columns";
 import { getConfig, inferConfigFromColumns } from "./configs";
 import { createRow, getRowFieldValue, recomputeTimes } from "./sequence";
@@ -45,16 +46,6 @@ function markChainedStartTimes(rows: ActivityRow[]): ActivityRow[] {
       row.endTime || addMinutesToTime(row.startTime, row.duration) || previousEnd;
     return next;
   });
-}
-
-function parseActivityType(value: unknown): ActivityType {
-  const s = cellToString(value);
-  const allowed: ActivityType[] = [
-    "Student work",
-    "Whole-class interaction",
-    "Teacher presentation",
-  ];
-  return (allowed.find((a) => a.toLowerCase() === s.toLowerCase()) ?? "") as ActivityType;
 }
 
 function applyImportValue(row: ActivityRow, key: FieldKey, raw: unknown): ActivityRow {

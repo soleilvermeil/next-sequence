@@ -7,6 +7,7 @@ import {
   SEQUENCE_MCP_TOOLS,
   SYSTEM_PROMPT,
 } from "@/lib/ai/sequence-mcp";
+import { recomputeTimes } from "@/lib/sequence";
 
 export type ChatRequestBody = {
   messages: ChatMessage[];
@@ -41,6 +42,7 @@ export async function runSequenceChat(
   const model = process.env.OPENAI_MODEL?.trim() || "gpt-6-luna";
 
   let sequence: SequenceState = structuredClone(body.sequence);
+  sequence = { ...sequence, rows: recomputeTimes(sequence.rows) };
 
   const snapshot = {
     title: sequence.title,

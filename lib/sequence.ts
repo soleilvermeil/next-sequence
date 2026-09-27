@@ -1,17 +1,17 @@
 import type {
   ActivityRow,
-  ActivityType,
   ConfigId,
   ConfigSwitchImpact,
   FieldKey,
   SequenceState,
 } from "./types";
+import { parseActivityType } from "./activity-types";
 import { getConfig } from "./configs";
 import { getColumn } from "./columns";
 import { addMinutesToTime } from "./time";
 
 export function createRow(partial?: Partial<ActivityRow>): ActivityRow {
-  return {
+  const row: ActivityRow = {
     id: crypto.randomUUID(),
     activity: "",
     duration: null,
@@ -25,6 +25,7 @@ export function createRow(partial?: Partial<ActivityRow>): ActivityRow {
     extras: {},
     ...partial,
   };
+  return { ...row, activityType: parseActivityType(row.activityType) };
 }
 
 export function createEmptySequence(configId: ConfigId = "simple"): SequenceState {
@@ -38,7 +39,7 @@ export function createEmptySequence(configId: ConfigId = "simple"): SequenceStat
 /** Midnight anchor when the first row chains from a missing previous end. */
 const SEQUENCE_ORIGIN_TIME = "00:00";
 
-/** Recompute start/end times along the sequence. */
+/** Recompute start/end times along the sequence; also normalize legacy activity types. */
 export function recomputeTimes(rows: ActivityRow[]): ActivityRow[] {
   let previousEnd: string | null = null;
 
@@ -50,7 +51,12 @@ export function recomputeTimes(rows: ActivityRow[]): ActivityRow[] {
     }
     const endTime = addMinutesToTime(startTime, row.duration);
     previousEnd = endTime ?? previousEnd;
-    return { ...row, startTime, endTime };
+    return {
+      ...row,
+      activityType: parseActivityType(row.activityType),
+      startTime,
+      endTime,
+    };
   });
 }
 
@@ -121,7 +127,7 @@ export function updateRowField(
       case "supportStrategies":
         return { ...row, supportStrategies: String(value ?? "") };
       case "activityType":
-        return { ...row, activityType: (value as ActivityType) ?? "" };
+        return { ...row, activityType: parseActivityType(value) };
       case "startTime": {
         const startTime = value ? String(value) : null;
         return {

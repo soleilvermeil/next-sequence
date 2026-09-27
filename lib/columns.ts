@@ -1,4 +1,5 @@
 import type { ColumnDef, FieldKey } from "./types";
+import { ACTIVITY_TYPE_OPTIONS } from "./activity-types";
 
 /**
  * Central column registry. Add new columns here; configs reference keys only.
@@ -41,13 +42,9 @@ export const COLUMN_REGISTRY: Record<FieldKey, ColumnDef> = {
     label: "Activity type",
     exportLabel: "Activity type",
     kind: "select",
-    minWidth: 160,
+    minWidth: 200,
     compact: true,
-    options: [
-      "Student work",
-      "Whole-class interaction",
-      "Teacher presentation",
-    ] as const,
+    options: ACTIVITY_TYPE_OPTIONS,
   },
   startTime: {
     key: "startTime",

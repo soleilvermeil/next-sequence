@@ -8,11 +8,10 @@ export type FieldKey =
   | "startTime"
   | "endTime";
 
-export type ActivityType =
-  | "Student work"
-  | "Whole-class interaction"
-  | "Teacher presentation"
-  | "";
+export type { ActivityType, NamedActivityType } from "./activity-types";
+export { ACTIVITY_TYPE_OPTIONS, parseActivityType } from "./activity-types";
+
+import type { ActivityType } from "./activity-types";
 
 export type CellValue = string | number | null;
 

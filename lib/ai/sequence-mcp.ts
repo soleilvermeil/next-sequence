@@ -1,6 +1,10 @@
 import type { FunctionTool } from "openai/resources/responses/responses";
 import type { ActivityType, FieldKey, SequenceState } from "@/lib/types";
 import {
+  ACTIVITY_TYPE_OPTIONS,
+  parseActivityType,
+} from "@/lib/activity-types";
+import {
   clearManualStart,
   clearRowComment,
   deleteRow,
@@ -21,12 +25,7 @@ const FIELD_KEYS: FieldKey[] = [
   "endTime",
 ];
 
-const ACTIVITY_TYPES: ActivityType[] = [
-  "Student work",
-  "Whole-class interaction",
-  "Teacher presentation",
-  "",
-];
+const ACTIVITY_TYPE_ENUM = [...ACTIVITY_TYPE_OPTIONS, ""] as const;
 
 function fn(
   name: string,
@@ -73,12 +72,7 @@ export const SEQUENCE_MCP_TOOLS: FunctionTool[] = [
         supportStrategies: { type: "string" },
         activityType: {
           type: "string",
-          enum: [
-            "Student work",
-            "Whole-class interaction",
-            "Teacher presentation",
-            "",
-          ],
+          enum: [...ACTIVITY_TYPE_ENUM],
         },
         startTime: {
           type: ["string", "null"],
@@ -102,12 +96,7 @@ export const SEQUENCE_MCP_TOOLS: FunctionTool[] = [
         supportStrategies: { type: "string" },
         activityType: {
           type: "string",
-          enum: [
-            "Student work",
-            "Whole-class interaction",
-            "Teacher presentation",
-            "",
-          ],
+          enum: [...ACTIVITY_TYPE_ENUM],
         },
         startTime: { type: ["string", "null"] },
       },
@@ -185,7 +174,7 @@ function serializeSequence(state: SequenceState) {
       duration: row.duration,
       anticipatedDifficulties: row.anticipatedDifficulties,
       supportStrategies: row.supportStrategies,
-      activityType: row.activityType,
+      activityType: parseActivityType(row.activityType),
       startTime: row.startTime,
       endTime: row.endTime,
       startTimeManual: row.startTimeManual,
@@ -211,9 +200,11 @@ function asNumberOrNull(value: unknown): number | null | undefined {
 
 function asActivityType(value: unknown): ActivityType | undefined {
   if (typeof value !== "string") return undefined;
-  return ACTIVITY_TYPES.includes(value as ActivityType)
-    ? (value as ActivityType)
-    : undefined;
+  // Accept current labels and legacy aliases (e.g. "Student work").
+  const parsed = parseActivityType(value);
+  if (value.trim() === "") return "";
+  if (parsed !== "") return parsed;
+  return undefined;
 }
 
 export function executeSequenceMcpTool(
