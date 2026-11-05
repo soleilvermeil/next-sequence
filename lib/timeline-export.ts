@@ -36,6 +36,35 @@ function truncate(
   return `${truncated}…`;
 }
 
+/** Keep start and end of long labels (e.g. activity names in the list). */
+function truncateMiddle(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+): string {
+  if (maxWidth <= 0) return "";
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  if (ctx.measureText("…").width > maxWidth) return "…";
+
+  let best = "…";
+  let lo = 0;
+  let hi = text.length;
+  while (lo <= hi) {
+    const keep = (lo + hi) >> 1;
+    const left = Math.ceil(keep / 2);
+    const right = Math.floor(keep / 2);
+    const candidate =
+      text.slice(0, left) + "…" + (right > 0 ? text.slice(-right) : "");
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      best = candidate;
+      lo = keep + 1;
+    } else {
+      hi = keep - 1;
+    }
+  }
+  return best;
+}
+
 /**
  * Export a proportional timeline as a PNG image.
  * Segment widths follow activity durations; fills follow the modality color code.
@@ -212,14 +241,20 @@ export function buildTimelineCanvas(
       : t("timeline.unsetType");
     const duration = formatDurationShort(row.duration ?? 0);
 
-    ctx.fillStyle = TIMELINE_TEAL_DARK;
-    ctx.font = "500 13px ui-sans-serif, system-ui, sans-serif";
-    ctx.fillText(`${index + 1}. ${name}`, marginX + 32, y);
     ctx.fillStyle = TIMELINE_SLATE;
     ctx.font = "400 12px ui-sans-serif, system-ui, sans-serif";
     const meta = `${typeLabel} · ${duration}`;
-    const metaX = width - marginX - ctx.measureText(meta).width;
+    const metaW = ctx.measureText(meta).width;
+    const metaX = width - marginX - metaW;
     ctx.fillText(meta, metaX, y);
+
+    const prefix = `${index + 1}. `;
+    ctx.fillStyle = TIMELINE_TEAL_DARK;
+    ctx.font = "500 13px ui-sans-serif, system-ui, sans-serif";
+    const prefixW = ctx.measureText(prefix).width;
+    const nameMaxW = Math.max(24, metaX - 16 - (marginX + 32 + prefixW));
+    const displayName = truncateMiddle(ctx, name, nameMaxW);
+    ctx.fillText(`${prefix}${displayName}`, marginX + 32, y);
   });
 
   return canvas;
