@@ -11,6 +11,7 @@ import { AiAssistantPanel } from "@/components/organisms/AiAssistantPanel";
 import { ConfigSwitchModal } from "@/components/molecules/ConfigSwitchModal";
 import { PlayStartModal } from "@/components/molecules/PlayStartModal";
 import { RowCommentModal } from "@/components/molecules/RowCommentModal";
+import { LanguageSwitch } from "@/components/molecules/LanguageSwitch";
 import { Badge } from "@/components/atoms/Badge";
 import { useLocale } from "@/components/providers/I18nProvider";
 import { getConfig } from "@/lib/configs";
@@ -28,14 +29,12 @@ import {
   insertRowAt,
   moveRow,
   recomputeTimes,
-  totalDurationMinutes,
   updateRowField,
 } from "@/lib/sequence";
 import {
   buildPendingDisplayRows,
   sequencesEqual,
 } from "@/lib/ai/pending-diff";
-import { formatDurationShort } from "@/lib/time";
 import { exportSequenceToXlsx, importSequenceFromXlsx } from "@/lib/xlsx";
 import { exportSequenceToPdf } from "@/lib/pdf";
 import { exportSequenceTimeline } from "@/lib/timeline-export";
@@ -248,7 +247,7 @@ export function LessonSequenceApp() {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="border-b border-slate-200 bg-[linear-gradient(180deg,#f8fafb_0%,#f1f5f7_100%)] px-4 py-5 sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-[1600px] items-end justify-between gap-4">
+        <div className="mx-auto flex max-w-[1600px] items-start justify-between gap-4">
           <div>
             <p className="font-[family-name:var(--font-display)] text-2xl tracking-tight text-slate-900 sm:text-3xl">
               {t("brand.name")}
@@ -257,12 +256,9 @@ export function LessonSequenceApp() {
               {t("brand.tagline")}
             </p>
           </div>
-          <div className="hidden items-center gap-2 sm:flex">
-            <Badge tone="neutral">{configLabel(effective.configId, locale)}</Badge>
-            <Badge tone="accent">
-              {formatDurationShort(totalDurationMinutes(effective.rows))}
-            </Badge>
+          <div className="flex shrink-0 items-start gap-2">
             {hasPending && <Badge tone="accent">{t("header.aiPending")}</Badge>}
+            <LanguageSwitch />
           </div>
         </div>
       </header>
@@ -291,52 +287,54 @@ export function LessonSequenceApp() {
         onImportFile={handleImport}
       />
 
-      <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-4 sm:px-6 lg:px-8">
-        <p className="mb-3 text-xs leading-relaxed text-slate-500">
-          {configDescription(effective.configId, locale)} {t("table.hint")}
-          {hasPending && (
-            <>
-              {" "}
-              <span className="text-teal-800">{t("table.pendingHint")}</span>
-            </>
-          )}
-        </p>
-        <SequenceTable
-          displayRows={displayRows}
-          columns={columns}
-          effectiveRowCount={effective.rows.length}
-          onChangeField={(rowId, key: FieldKey, value) =>
-            updateLive((s) => ({
-              ...s,
-              rows: updateRowField(s.rows, rowId, key, value),
-            }))
-          }
-          onClearManualStart={(rowId) =>
-            updateLive((s) => ({
-              ...s,
-              rows: clearManualStart(s.rows, rowId),
-            }))
-          }
-          onInsertBelow={(index) =>
-            updateLive((s) => ({
-              ...s,
-              rows: insertRowAt(s.rows, index + 1),
-            }))
-          }
-          onDelete={(rowId) =>
-            updateLive((s) => ({
-              ...s,
-              rows: deleteRow(s.rows, rowId),
-            }))
-          }
-          onMove={(from, to) =>
-            updateLive((s) => ({
-              ...s,
-              rows: moveRow(s.rows, from, to),
-            }))
-          }
-          onOpenComment={(rowId) => setCommentRowId(rowId)}
-        />
+      <main className="flex-1 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[1600px]">
+          <p className="mb-3 text-xs leading-relaxed text-slate-500">
+            {configDescription(effective.configId, locale)} {t("table.hint")}
+            {hasPending && (
+              <>
+                {" "}
+                <span className="text-teal-800">{t("table.pendingHint")}</span>
+              </>
+            )}
+          </p>
+          <SequenceTable
+            displayRows={displayRows}
+            columns={columns}
+            effectiveRowCount={effective.rows.length}
+            onChangeField={(rowId, key: FieldKey, value) =>
+              updateLive((s) => ({
+                ...s,
+                rows: updateRowField(s.rows, rowId, key, value),
+              }))
+            }
+            onClearManualStart={(rowId) =>
+              updateLive((s) => ({
+                ...s,
+                rows: clearManualStart(s.rows, rowId),
+              }))
+            }
+            onInsertBelow={(index) =>
+              updateLive((s) => ({
+                ...s,
+                rows: insertRowAt(s.rows, index + 1),
+              }))
+            }
+            onDelete={(rowId) =>
+              updateLive((s) => ({
+                ...s,
+                rows: deleteRow(s.rows, rowId),
+              }))
+            }
+            onMove={(from, to) =>
+              updateLive((s) => ({
+                ...s,
+                rows: moveRow(s.rows, from, to),
+              }))
+            }
+            onOpenComment={(rowId) => setCommentRowId(rowId)}
+          />
+        </div>
       </main>
 
       <ConfigSwitchModal

@@ -13,7 +13,7 @@ export function LanguageSwitch({ compact = false }: { compact?: boolean }) {
   const { locale, setLocale, t } = useLocale();
 
   return (
-    <div className={compact ? "flex flex-col gap-1" : "flex w-full flex-col gap-1 sm:w-36"}>
+    <div className={compact ? "flex flex-col gap-1" : "flex w-full flex-col gap-1 sm:w-52"}>
       {!compact && <Label htmlFor="app-locale">{t("language.label")}</Label>}
       <Select
         id="app-locale"
