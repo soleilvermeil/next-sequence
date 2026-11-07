@@ -157,6 +157,10 @@ export const en = {
       "Ask for a review, timing tweaks, or new activities. I can comment on specific rows and update the table with tools.",
     working: "Working…",
     dismiss: "Dismiss",
+    legalBannerTitle: "Privacy notice for teachers",
+    legalBannerBody:
+      "Messages and your lesson sequence are sent to an external AI provider. Do not include students’ personal data (names, photos, grades, health or special-needs information, or anything that could identify a pupil). You remain responsible for following your school’s policies and applicable privacy law (including GDPR where it applies).",
+    legalBannerDismiss: "Got it",
     keepAll: "Keep all",
     undoAll: "Undo all",
     placeholder: "Ask about this lesson…",
@@ -353,6 +357,10 @@ export const fr: MessageCatalog = {
       "Demandez une relecture, des ajustements de timing ou de nouvelles activités. Je peux commenter des lignes et mettre à jour le tableau.",
     working: "Réflexion…",
     dismiss: "Fermer",
+    legalBannerTitle: "Avis de confidentialité pour les enseignants",
+    legalBannerBody:
+      "Vos messages et la séquence de leçon sont envoyés à un fournisseur d’IA externe. N’incluez pas de données personnelles d’élèves (noms, photos, notes, informations de santé ou de besoins particuliers, ni tout élément permettant d’identifier un élève). Vous restez responsable du respect des règles de votre établissement et du droit applicable (notamment le RGPD).",
+    legalBannerDismiss: "Compris",
     keepAll: "Tout conserver",
     undoAll: "Tout annuler",
     placeholder: "Posez une question sur cette leçon…",

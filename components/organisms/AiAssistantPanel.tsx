@@ -37,6 +37,7 @@ export function AiAssistantPanel({
 }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState("");
+  const [showLegalBanner, setShowLegalBanner] = useState(true);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -53,6 +54,10 @@ export function AiAssistantPanel({
   }, [open]);
 
   if (!open) return null;
+
+  const dismissLegalBanner = () => {
+    setShowLegalBanner(false);
+  };
 
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
@@ -90,6 +95,28 @@ export function AiAssistantPanel({
           <CloseIcon />
         </IconButton>
       </div>
+
+      {showLegalBanner && (
+        <div className="shrink-0 border-b border-amber-500/40 bg-amber-300 px-3 py-2.5 text-amber-950">
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="text-xs font-semibold leading-snug">
+                {t("ai.legalBannerTitle")}
+              </p>
+              <p className="text-[11px] leading-relaxed">
+                {t("ai.legalBannerBody")}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="shrink-0 rounded-md bg-amber-950 px-2 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-900"
+              onClick={dismissLegalBanner}
+            >
+              {t("ai.legalBannerDismiss")}
+            </button>
+          </div>
+        </div>
+      )}
 
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-3 py-3">
         {messages.length === 0 && !busy && (
