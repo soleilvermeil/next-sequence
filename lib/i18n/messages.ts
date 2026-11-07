@@ -1,11 +1,11 @@
 /**
- * Translation catalogs for Sequence.
+ * Translation catalogs for Séquencr.
  * Add a new locale by copying `en`, translating values, and registering it in
  * `SUPPORTED_LOCALES` + `resources` (see `./i18n.ts`).
  */
 export const en = {
   brand: {
-    name: "Sequence",
+    name: "Séquencr",
     tagline:
       "Plan lesson activities in a configurable table, then play them as a timed teleprompter.",
   },
@@ -20,7 +20,7 @@ export const en = {
     lessonTitle: "Lesson title",
     lessonTitlePlaceholder: "Lesson title",
     tableConfig: "Table configuration",
-    play: "Play sequence",
+    play: "Teleprompter mode",
     aiAssistant: "AI assistant",
     exportXlsx: "Export xlsx",
     exportPdf: "Export PDF",
@@ -207,9 +207,9 @@ export type MessageCatalog = DeepStringify<typeof en>;
 
 export const fr: MessageCatalog = {
   brand: {
-    name: "Sequence",
+    name: "Séquencr",
     tagline:
-      "Planifiez les activités d'une leçon dans un tableau configurable, puis jouez-les comme un télésouffleur chronométré.",
+      "Planifiez les activités d'une leçon dans un tableau configurable, puis jouez-les comme un téléprompteur chronométré.",
   },
   language: {
     label: "Langue",
@@ -222,7 +222,7 @@ export const fr: MessageCatalog = {
     lessonTitle: "Titre de la leçon",
     lessonTitlePlaceholder: "Titre de la leçon",
     tableConfig: "Configuration du tableau",
-    play: "Lire la séquence",
+    play: "Mode téléprompteur",
     aiAssistant: "Assistant IA",
     exportXlsx: "Exporter xlsx",
     exportPdf: "Exporter PDF",
@@ -316,7 +316,7 @@ export const fr: MessageCatalog = {
     title: "Lire la séquence",
     start: "Démarrer",
     intro:
-      "Lancez la leçon comme un télésouffleur. L'activité en cours reste mise en avant ; le temps avance automatiquement selon les durées{{syncHint}}.",
+      "Lancez la leçon comme un téléprompteur. L'activité en cours reste mise en avant ; le temps avance automatiquement selon les durées{{syncHint}}.",
     syncHint: " (et synchronisation optionnelle à l'horaire)",
     timing: "Temporisation",
     syncOption: "Synchroniser avec les heures prévues",

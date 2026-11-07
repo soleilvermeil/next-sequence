@@ -20,7 +20,7 @@ const display = Source_Serif_4({
 });
 
 export const metadata: Metadata = {
-  title: "Sequence — Lesson planner",
+  title: "Séquencr — Lesson planner",
   description:
     "Create configurable lesson activity sequences and play them as a timed teleprompter.",
 };

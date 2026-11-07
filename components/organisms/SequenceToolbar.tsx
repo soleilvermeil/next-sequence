@@ -90,15 +90,10 @@ export function SequenceToolbar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="primary" onClick={onPlay}>
-          <PlayIcon className="h-3.5 w-3.5" />
-          {t("toolbar.play")}
+        <Button variant="outline" onClick={() => fileRef.current?.click()}>
+          <UploadIcon className="h-3.5 w-3.5" />
+          {t("toolbar.importXlsx")}
         </Button>
-        <Button variant="outline" onClick={onOpenAi}>
-          <SparklesIcon className="h-3.5 w-3.5" />
-          {t("toolbar.aiAssistant")}
-        </Button>
-        <div className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
         <Button variant="outline" onClick={onExport}>
           <DownloadIcon className="h-3.5 w-3.5" />
           {t("toolbar.exportXlsx")}
@@ -111,9 +106,14 @@ export function SequenceToolbar({
           <TimelineIcon className="h-3.5 w-3.5" />
           {t("toolbar.exportTimeline")}
         </Button>
-        <Button variant="outline" onClick={() => fileRef.current?.click()}>
-          <UploadIcon className="h-3.5 w-3.5" />
-          {t("toolbar.importXlsx")}
+        <div className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
+        <Button variant="primary" onClick={onOpenAi}>
+          <SparklesIcon className="h-3.5 w-3.5" />
+          {t("toolbar.aiAssistant")}
+        </Button>
+        <Button variant="outline" className="sm:ml-auto" onClick={onPlay}>
+          <PlayIcon className="h-3.5 w-3.5" />
+          {t("toolbar.play")}
         </Button>
         <input
           ref={fileRef}
