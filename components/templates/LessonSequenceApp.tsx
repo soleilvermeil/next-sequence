@@ -12,7 +12,6 @@ import { ConfigSwitchModal } from "@/components/molecules/ConfigSwitchModal";
 import { PlayStartModal } from "@/components/molecules/PlayStartModal";
 import { RowCommentModal } from "@/components/molecules/RowCommentModal";
 import { Badge } from "@/components/atoms/Badge";
-import { Button } from "@/components/atoms/Button";
 import { useLocale } from "@/components/providers/I18nProvider";
 import { getConfig } from "@/lib/configs";
 import {
@@ -275,12 +274,6 @@ export function LessonSequenceApp() {
         previousTitle={accepted.title}
         onTitleChange={(title) => updateLive((s) => ({ ...s, title }))}
         onConfigChange={requestConfigChange}
-        onAddRow={() =>
-          updateLive((s) => ({
-            ...s,
-            rows: insertRowAt(s.rows, s.rows.length),
-          }))
-        }
         onPlay={() => setPlayOpen(true)}
         onOpenAi={() => setAiOpen(true)}
         onExport={() => exportSequenceToXlsx(effective, locale)}
@@ -344,20 +337,6 @@ export function LessonSequenceApp() {
           }
           onOpenComment={(rowId) => setCommentRowId(rowId)}
         />
-        <div className="mt-3 flex justify-end">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              updateLive((s) => ({
-                ...s,
-                rows: insertRowAt(s.rows, s.rows.length),
-              }))
-            }
-          >
-            {t("table.addAtEnd")}
-          </Button>
-        </div>
       </main>
 
       <ConfigSwitchModal

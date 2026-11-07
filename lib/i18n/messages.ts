@@ -22,7 +22,6 @@ export const en = {
     tableConfig: "Table configuration",
     play: "Play sequence",
     aiAssistant: "AI assistant",
-    addRow: "Add row",
     exportXlsx: "Export xlsx",
     exportPdf: "Export PDF",
     exportTimeline: "Export timeline",
@@ -32,7 +31,6 @@ export const en = {
     hint: "Sticky activity column and actions stay visible while scrolling. Drag the grip handle or use arrows to reorder. Start times chain from the previous end unless you set them manually.",
     pendingHint:
       "Teal marks AI additions/edits; red strikethrough marks removals. Keep or undo from the assistant panel.",
-    addAtEnd: "+ Add activity at end",
     dragToReorder: "Drag to reorder",
     viewAiComment: "View AI comment",
     moveUp: "Move up",
@@ -220,7 +218,6 @@ export const fr: MessageCatalog = {
     tableConfig: "Configuration du tableau",
     play: "Lire la séquence",
     aiAssistant: "Assistant IA",
-    addRow: "Ajouter une ligne",
     exportXlsx: "Exporter xlsx",
     exportPdf: "Exporter PDF",
     exportTimeline: "Exporter la timeline",
@@ -230,7 +227,6 @@ export const fr: MessageCatalog = {
     hint: "La colonne Activité et les actions restent visibles en défilant. Faites glisser la poignée ou utilisez les flèches pour réordonner. Les heures de début s'enchaînent depuis la fin précédente sauf saisie manuelle.",
     pendingHint:
       "Le teal marque les ajouts/modifications IA ; le rouge barré marque les suppressions. Conservez ou annulez depuis le panneau assistant.",
-    addAtEnd: "+ Ajouter une activité à la fin",
     dragToReorder: "Glisser pour réordonner",
     viewAiComment: "Voir le commentaire IA",
     moveUp: "Monter",

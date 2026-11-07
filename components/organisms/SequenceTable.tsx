@@ -156,17 +156,6 @@ export function SequenceTable({
             return (
               <tr
                 key={item.key}
-                draggable={isLive}
-                onDragStart={
-                  isLive
-                    ? (e) => {
-                        setDraggingEffective(effectiveIndex);
-                        setDropSlot(null);
-                        e.dataTransfer.effectAllowed = "move";
-                        e.dataTransfer.setData("text/plain", String(effectiveIndex));
-                      }
-                    : undefined
-                }
                 onDragEnd={clearDrag}
                 onDragOver={
                   isLive
@@ -205,8 +194,24 @@ export function SequenceTable({
                   >
                     {isLive ? (
                       <span
+                        draggable
                         className="cursor-grab active:cursor-grabbing"
                         title={t("table.dragToReorder")}
+                        onDragStart={(e) => {
+                          setDraggingEffective(effectiveIndex);
+                          setDropSlot(null);
+                          e.dataTransfer.effectAllowed = "move";
+                          e.dataTransfer.setData(
+                            "text/plain",
+                            String(effectiveIndex),
+                          );
+                          const rowEl = (e.currentTarget as HTMLElement).closest(
+                            "tr",
+                          );
+                          if (rowEl) {
+                            e.dataTransfer.setDragImage(rowEl, 24, 16);
+                          }
+                        }}
                       >
                         <GripIcon className="h-3.5 w-3.5" />
                       </span>

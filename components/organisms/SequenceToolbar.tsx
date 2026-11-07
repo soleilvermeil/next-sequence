@@ -10,7 +10,6 @@ import {
   DownloadIcon,
   UploadIcon,
   PlayIcon,
-  PlusIcon,
   PdfIcon,
   SparklesIcon,
   TimelineIcon,
@@ -26,7 +25,6 @@ export function SequenceToolbar({
   previousTitle,
   onTitleChange,
   onConfigChange,
-  onAddRow,
   onPlay,
   onOpenAi,
   onExport,
@@ -40,7 +38,6 @@ export function SequenceToolbar({
   previousTitle?: string;
   onTitleChange: (title: string) => void;
   onConfigChange: (id: ConfigId) => void;
-  onAddRow: () => void;
   onPlay: () => void;
   onOpenAi: () => void;
   onExport: () => void;
@@ -100,10 +97,6 @@ export function SequenceToolbar({
         <Button variant="outline" onClick={onOpenAi}>
           <SparklesIcon className="h-3.5 w-3.5" />
           {t("toolbar.aiAssistant")}
-        </Button>
-        <Button variant="outline" onClick={onAddRow}>
-          <PlusIcon className="h-3.5 w-3.5" />
-          {t("toolbar.addRow")}
         </Button>
         <div className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
         <Button variant="outline" onClick={onExport}>
