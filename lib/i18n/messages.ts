@@ -153,6 +153,8 @@ export const en = {
     title: "AI assistant",
     subtitle: "Can read and edit your sequence",
     close: "Close assistant",
+    expand: "Make chat larger",
+    collapse: "Make chat smaller",
     empty:
       "Ask for a review, timing tweaks, or new activities. I can comment on specific rows and update the table with tools.",
     working: "Working…",
@@ -353,6 +355,8 @@ export const fr: MessageCatalog = {
     title: "Assistant IA",
     subtitle: "Peut lire et modifier votre séquence",
     close: "Fermer l'assistant",
+    expand: "Agrandir le chat",
+    collapse: "Réduire le chat",
     empty:
       "Demandez une relecture, des ajustements de timing ou de nouvelles activités. Je peux commenter des lignes et mettre à jour le tableau.",
     working: "Réflexion…",

@@ -7,6 +7,8 @@ import { IconButton } from "@/components/atoms/IconButton";
 import { Spinner } from "@/components/atoms/Spinner";
 import {
   CloseIcon,
+  CollapseIcon,
+  ExpandIcon,
   SendIcon,
   SparklesIcon,
 } from "@/components/atoms/icons";
@@ -38,6 +40,7 @@ export function AiAssistantPanel({
   const { t } = useTranslation();
   const [draft, setDraft] = useState("");
   const [showLegalBanner, setShowLegalBanner] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -76,7 +79,12 @@ export function AiAssistantPanel({
 
   return (
     <aside
-      className="fixed bottom-4 right-4 z-40 flex h-[min(28rem,calc(100vh-5rem))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl"
+      className={[
+        "fixed bottom-4 right-4 z-40 flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl transition-[width,height]",
+        expanded
+          ? "h-[min(48rem,calc(100vh-2rem))] w-[min(40rem,calc(100vw-2rem))]"
+          : "h-[min(28rem,calc(100vh-5rem))] w-[min(22rem,calc(100vw-2rem))]",
+      ].join(" ")}
       aria-label={t("ai.title")}
     >
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/90 px-3 py-2.5">
@@ -91,9 +99,17 @@ export function AiAssistantPanel({
             </p>
           </div>
         </div>
-        <IconButton label={t("ai.close")} onClick={onClose}>
-          <CloseIcon />
-        </IconButton>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <IconButton
+            label={expanded ? t("ai.collapse") : t("ai.expand")}
+            onClick={() => setExpanded((value) => !value)}
+          >
+            {expanded ? <CollapseIcon /> : <ExpandIcon />}
+          </IconButton>
+          <IconButton label={t("ai.close")} onClick={onClose}>
+            <CloseIcon />
+          </IconButton>
+        </div>
       </div>
 
       {showLegalBanner && (
