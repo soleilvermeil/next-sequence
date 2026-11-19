@@ -18,6 +18,27 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
+To publish the dev server through ngrok, set `NGROK_AUTHTOKEN` in `.env` and run `npm run dev:ngrok`.
+
+## Run with Docker
+
+Use this to run the app on a machine on your network, such as a NAS, and reach it through [ngrok](https://ngrok.com). The NAS can stay behind the router.
+
+1. Copy `.env.example` to `.env`.
+2. Set `OPENAI_API_KEY` and `NGROK_AUTHTOKEN`.
+3. Set `NGROK_DOMAIN` to pin a reserved domain (for example `my-sequence.ngrok.app`). With `NGROK_DOMAIN` empty, ngrok uses the dev domain on the account.
+4. From this directory:
+
+```bash
+docker compose up -d --build
+```
+
+Synology indexes the share into `@eaDir` folders. The build removes those first: Next.js would otherwise treat `app/@eaDir` as a parallel route and fail. Rebuild after copying the project onto the NAS.
+
+The app listens on port 3000 of the host (`APP_PORT` changes that). The ngrok inspector on port 4040 (`NGROK_INSPECT_PORT`) shows the public URL and recent requests. The same URL is printed in `docker compose logs ngrok`.
+
+Stop the stack with `docker compose down`.
+
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
 ## Learn More

@@ -3,8 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/remove-eadir.mjs",
     "dev": "next dev",
-    "dev:ngrok": "node --env-file-if-exists=.env --env-file-if-exists=.env.local ./node_modules/@ngrok/nextjs/dist/cli.js",
+    "dev:ngrok": "node scripts/remove-eadir.mjs && node --env-file-if-exists=.env --env-file-if-exists=.env.local ./node_modules/@ngrok/nextjs/dist/cli.js",
+    "prebuild": "node scripts/remove-eadir.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"

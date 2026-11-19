@@ -1,0 +1,10 @@
+# Agent settings for the ngrok service in docker-compose.yml.
+# The tunnel itself is started by docker/ngrok-start.sh so NGROK_DOMAIN
+# from .env can be applied. `npm run dev:ngrok` does not read this file.
+version: 3
+
+agent:
+  # Listen on every interface so the published inspect port is reachable
+  # from another machine on the LAN. 127.0.0.1 would stay inside the container.
+  web_addr: 0.0.0.0:4040
+  log: stdout

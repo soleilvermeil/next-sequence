@@ -1,0 +1,49 @@
+# Run the app on a machine on your LAN (a NAS, a home server) and publish it
+# with ngrok. No router port-forward is required.
+#
+#   cp .env.example .env    # set OPENAI_API_KEY and NGROK_AUTHTOKEN
+#   docker compose up -d --build
+#
+# LAN:        http://<host>:3000          (override the host port with APP_PORT)
+# Public URL: the ngrok dev domain, or NGROK_DOMAIN when that is set
+# Inspector:  http://<host>:4040          (override with NGROK_INSPECT_PORT)
+
+services:
+  app:
+    build: .
+    image: next-sequence
+    restart: unless-stopped
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000').then((r)=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  ngrok:
+    image: ngrok/ngrok:3-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+      NGROK_DOMAIN: ${NGROK_DOMAIN:-}
+    entrypoint: ["/bin/sh"]
+    command: ["/opt/ngrok-start.sh"]
+    volumes:
+      - ./docker/ngrok-start.sh:/opt/ngrok-start.sh:ro
+      - ./ngrok.yml:/etc/ngrok.yml:ro
+    ports:
+      - "${NGROK_INSPECT_PORT:-4040}:4040"
