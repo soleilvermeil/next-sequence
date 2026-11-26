@@ -6,12 +6,18 @@ export type FieldKey =
   | "supportStrategies"
   | "activityType"
   | "startTime"
-  | "endTime";
+  | "endTime"
+  | "variation"
+  | "semiotic"
+  | "communicative"
+  | "misunderstandings"
+  | "metacognition";
 
 export type { ActivityType, NamedActivityType } from "./activity-types";
 export { ACTIVITY_TYPE_OPTIONS, parseActivityType } from "./activity-types";
 
 import type { ActivityType } from "./activity-types";
+import type { InstitutionalAnalysis } from "./institutional";
 
 export type CellValue = string | number | null;
 
@@ -33,6 +39,11 @@ export interface ActivityRow {
   aiComment: string | null;
   /** Extensible bag for future configuration fields without schema churn. */
   extras: Record<string, CellValue>;
+  /**
+   * Optional theoretical analysis. Missing on legacy rows; normalize before use.
+   * Empty modules are valid.
+   */
+  institutional?: InstitutionalAnalysis;
 }
 
 /** Client-visible chat turns (tool loops stay on the server). */
@@ -42,7 +53,14 @@ export interface ChatMessage {
   content: string;
 }
 
-export type ColumnKind = "text" | "textarea" | "number" | "select" | "time" | "computed";
+export type ColumnKind =
+  | "text"
+  | "textarea"
+  | "number"
+  | "select"
+  | "time"
+  | "computed"
+  | "framework";
 
 export interface ColumnDef {
   key: FieldKey;

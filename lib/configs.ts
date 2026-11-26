@@ -39,6 +39,27 @@ export const TABLE_CONFIGS: Record<ConfigId, TableConfig> = {
     ],
     hasTiming: true,
   },
+  institutional: {
+    id: "institutional",
+    label: "Institutional",
+    description:
+      "Full lesson plan, plus five optional theoretical lenses on each segment.",
+    columns: [
+      "activity",
+      "duration",
+      "variation",
+      "semiotic",
+      "communicative",
+      "misunderstandings",
+      "metacognition",
+      "activityType",
+      "startTime",
+      "endTime",
+      "anticipatedDifficulties",
+      "supportStrategies",
+    ],
+    hasTiming: true,
+  },
 };
 
 export const DEFAULT_CONFIG_ID: ConfigId = "simple";

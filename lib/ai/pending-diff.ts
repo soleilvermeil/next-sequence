@@ -1,5 +1,11 @@
 import type { ActivityRow, FieldKey, SequenceState } from "@/lib/types";
 import { getRowFieldValue } from "@/lib/sequence";
+import {
+  frameworkFingerprint,
+  institutionalFingerprint,
+  isFrameworkEmpty,
+  isFrameworkKey,
+} from "@/lib/institutional";
 
 export type PendingRowKind = "unchanged" | "added" | "modified" | "deleted";
 
@@ -52,7 +58,7 @@ export function rowsContentEqual(a: ActivityRow, b: ActivityRow): boolean {
       return false;
     }
   }
-  return true;
+  return institutionalFingerprint(a.institutional) === institutionalFingerprint(b.institutional);
 }
 
 export function sequencesEqual(a: SequenceState, b: SequenceState): boolean {
@@ -75,6 +81,14 @@ export function getFieldDiffKind(
   if (kind === "added") return "added";
   if (kind === "deleted") return "removed";
   if (kind === "unchanged" || !baseline) return "same";
+  if (isFrameworkKey(key)) {
+    const prevFp = frameworkFingerprint(baseline.institutional, key);
+    const nextFp = frameworkFingerprint(row.institutional, key);
+    if (prevFp === nextFp) return "same";
+    if (isFrameworkEmpty(baseline.institutional, key)) return "added";
+    if (isFrameworkEmpty(row.institutional, key)) return "removed";
+    return "changed";
+  }
   const prev = getRowFieldValue(baseline, key);
   const next = getRowFieldValue(row, key);
   if (fieldValuesEqual(prev, next)) return "same";

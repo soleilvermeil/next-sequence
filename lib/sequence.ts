@@ -9,6 +9,13 @@ import { parseActivityType } from "./activity-types";
 import { getConfig } from "./configs";
 import { getColumn } from "./columns";
 import { addMinutesToTime } from "./time";
+import {
+  emptyInstitutional,
+  isFrameworkEmpty,
+  isFrameworkKey,
+  normalizeInstitutional,
+  type InstitutionalAnalysis,
+} from "./institutional";
 
 export function createRow(partial?: Partial<ActivityRow>): ActivityRow {
   const row: ActivityRow = {
@@ -23,9 +30,14 @@ export function createRow(partial?: Partial<ActivityRow>): ActivityRow {
     startTimeManual: false,
     aiComment: null,
     extras: {},
+    institutional: emptyInstitutional(),
     ...partial,
   };
-  return { ...row, activityType: parseActivityType(row.activityType) };
+  return {
+    ...row,
+    activityType: parseActivityType(row.activityType),
+    institutional: normalizeInstitutional(row.institutional),
+  };
 }
 
 export function createEmptySequence(configId: ConfigId = "simple"): SequenceState {
@@ -54,6 +66,7 @@ export function recomputeTimes(rows: ActivityRow[]): ActivityRow[] {
     return {
       ...row,
       activityType: parseActivityType(row.activityType),
+      institutional: normalizeInstitutional(row.institutional),
       startTime,
       endTime,
     };
@@ -77,7 +90,7 @@ export function fieldHasMeaningfulData(row: ActivityRow, key: FieldKey): boolean
     case "endTime":
       return Boolean(row.endTime);
     default:
-      return false;
+      return isFrameworkKey(key) ? !isFrameworkEmpty(row.institutional, key) : false;
   }
 }
 
@@ -137,6 +150,11 @@ export function updateRowField(
         };
       }
       case "endTime":
+      case "variation":
+      case "semiotic":
+      case "communicative":
+      case "misunderstandings":
+      case "metacognition":
         return row;
       default:
         return row;
@@ -144,6 +162,15 @@ export function updateRowField(
   });
 
   return recomputeTimes(next);
+}
+
+export function updateRowInstitutional(
+  rows: ActivityRow[],
+  rowId: string,
+  institutional: InstitutionalAnalysis,
+): ActivityRow[] {
+  const next = normalizeInstitutional(institutional);
+  return rows.map((row) => (row.id === rowId ? { ...row, institutional: next } : row));
 }
 
 export function clearManualStart(rows: ActivityRow[], rowId: string): ActivityRow[] {
@@ -226,6 +253,12 @@ export function getRowFieldValue(row: ActivityRow, key: FieldKey): string | numb
       return row.startTime;
     case "endTime":
       return row.endTime;
+    case "variation":
+    case "semiotic":
+    case "communicative":
+    case "misunderstandings":
+    case "metacognition":
+      return null;
     default:
       return null;
   }

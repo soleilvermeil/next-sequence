@@ -3,6 +3,7 @@
  * Add a new locale by copying `en`, translating values, and registering it in
  * `SUPPORTED_LOCALES` + `resources` (see `./i18n.ts`).
  */
+import { institutionalEn, institutionalFr } from "./institutional-messages";
 export const en = {
   brand: {
     name: "Séquencr",
@@ -59,6 +60,14 @@ export const en = {
     activityType: { label: "Activity type", exportLabel: "Activity type" },
     startTime: { label: "Start time", exportLabel: "Start time" },
     endTime: { label: "End time", exportLabel: "End time" },
+    variation: { label: "Variation", exportLabel: "Theory of variation" },
+    semiotic: { label: "Registers", exportLabel: "Semiotic registers" },
+    communicative: { label: "Discourse", exportLabel: "Communicative approaches" },
+    misunderstandings: {
+      label: "Misunderstandings",
+      exportLabel: "Misunderstandings and secondarisation",
+    },
+    metacognition: { label: "Metacognition", exportLabel: "Metacognition" },
   },
   activityTypes: {
     teacherPresentation: "Teacher presentation",
@@ -81,7 +90,13 @@ export const en = {
       label: "Detailed",
       description: "Full plan with activity types and timed schedule.",
     },
+    institutional: {
+      label: "Institutional",
+      description:
+        "Full lesson plan, plus five optional theoretical lenses on each segment. Open a lens to work in it, and leave it empty when you have nothing to record there.",
+    },
   },
+  institutional: institutionalEn,
   common: {
     cancel: "Cancel",
     close: "Close dialog",
@@ -102,6 +117,8 @@ export const en = {
     noColumns:
       "No matching columns found. Expected names such as: {{examples}}.",
     ignoredColumns: "Ignored unmatched columns: {{columns}}.",
+    institutionalOrphans:
+      "Skipped institutional rows whose segment number is not in the sequence: {{segments}}.",
   },
   configSwitch: {
     title: "Switch table configuration?",
@@ -261,6 +278,14 @@ export const fr: MessageCatalog = {
     activityType: { label: "Modalité", exportLabel: "Modalité" },
     startTime: { label: "Heure de début", exportLabel: "Heure de début" },
     endTime: { label: "Heure de fin", exportLabel: "Heure de fin" },
+    variation: { label: "Variation", exportLabel: "Théorie de la variation" },
+    semiotic: { label: "Registres", exportLabel: "Registres sémiotiques" },
+    communicative: { label: "Discours", exportLabel: "Approches communicatives" },
+    misunderstandings: {
+      label: "Malentendus",
+      exportLabel: "Malentendus et secondarisation",
+    },
+    metacognition: { label: "Métacognition", exportLabel: "Métacognition" },
   },
   activityTypes: {
     teacherPresentation: "Présentation de l'enseignant",
@@ -283,7 +308,13 @@ export const fr: MessageCatalog = {
       label: "Détaillé",
       description: "Plan complet avec modalités et horaire.",
     },
+    institutional: {
+      label: "Institutionnel",
+      description:
+        "Plan complet, plus cinq grilles théoriques optionnelles pour chaque segment. Ouvrez une grille pour la renseigner, et laissez-la vide lorsque vous n'avez rien à y noter.",
+    },
   },
+  institutional: institutionalFr,
   common: {
     cancel: "Annuler",
     close: "Fermer la boîte de dialogue",
@@ -304,6 +335,8 @@ export const fr: MessageCatalog = {
     noColumns:
       "Aucune colonne reconnue. Noms attendus, par exemple : {{examples}}.",
     ignoredColumns: "Colonnes ignorées : {{columns}}.",
+    institutionalOrphans:
+      "Lignes institutionnelles ignorées : le numéro de segment n'existe pas dans la séquence ({{segments}}).",
   },
   configSwitch: {
     title: "Changer de configuration du tableau ?",

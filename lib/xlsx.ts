@@ -1,9 +1,14 @@
 import * as XLSX from "xlsx";
 import type { ActivityRow, FieldKey, SequenceState } from "./types";
 import { parseActivityType } from "./activity-types";
-import { COLUMN_REGISTRY, fieldKeyFromExportLabel, getColumn } from "./columns";
+import { COLUMN_REGISTRY, fieldKeyFromExportLabel } from "./columns";
 import { getConfig, inferConfigFromColumns } from "./configs";
+import { isFrameworkKey, isInstitutionalEmpty } from "./institutional";
 import { createRow, getRowFieldValue, recomputeTimes } from "./sequence";
+import {
+  appendInstitutionalSheets,
+  readInstitutionalSheets,
+} from "./institutional-xlsx";
 import { addMinutesToTime, formatMinutesAsTime, parseTimeToMinutes } from "./time";
 import {
   activityTypeLabel,
@@ -75,6 +80,12 @@ function applyImportValue(row: ActivityRow, key: FieldKey, raw: unknown): Activi
     case "endTime":
       // Stored only to detect chained starts; recomputed after import.
       return { ...row, endTime: parseImportedTime(raw) };
+    case "variation":
+    case "semiotic":
+    case "communicative":
+    case "misunderstandings":
+    case "metacognition":
+      return row;
     default:
       return row;
   }
@@ -97,7 +108,9 @@ export function exportSequenceToXlsx(
   locale: AppLocale = getActiveLocale(),
 ): void {
   const config = getConfig(state.configId);
-  const columns = config.columns.map((key) => localizeColumn(key, locale));
+  const columns = config.columns
+    .filter((key) => !isFrameworkKey(key))
+    .map((key) => localizeColumn(key, locale));
   const headers = columns.map((c) => c.exportLabel);
   const t = tFor(locale);
 
@@ -113,6 +126,7 @@ export function exportSequenceToXlsx(
   const sheet = XLSX.utils.json_to_sheet(data, { header: headers });
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet, t("pdf.sheetName"));
+  appendInstitutionalSheets(book, state.rows);
 
   const safeTitle =
     state.title.replace(/[^\w\s-]/g, "").trim() ||
@@ -167,6 +181,7 @@ export function importSequenceFromXlsx(
     throw new Error(
       t("import.noColumns", {
         examples: Object.values(COLUMN_REGISTRY)
+          .filter((c) => !isFrameworkKey(c.key))
           .map((c) => localizeColumn(c.key, locale).exportLabel)
           .join(", "),
       }),
@@ -178,23 +193,43 @@ export function importSequenceFromXlsx(
     warnings.push(t("import.ignoredColumns", { columns: unknown.join(", ") }));
   }
 
+  const institutional = readInstitutionalSheets(book, rows.length);
+  if (institutional.orphanSegments.length > 0) {
+    warnings.push(
+      t("import.institutionalOrphans", {
+        segments: institutional.orphanSegments.join(", "),
+      }),
+    );
+  }
+
   const importedRows = recomputeTimes(
     markChainedStartTimes(
-      rows.map((raw) => {
+      rows.map((raw, index) => {
         let row = createRow();
         for (const { header, key } of mapped) {
           row = applyImportValue(row, key, raw[header]);
         }
+        row = {
+          ...row,
+          institutional: institutional.analyses[index],
+        };
         return row;
       }),
     ),
+  );
+
+  const importedKeys = mapped.map((m) => m.key);
+  const hasInstitutionalContent = institutional.analyses.some(
+    (analysis) => analysis && !isInstitutionalEmpty(analysis),
   );
 
   return {
     state: {
       ...current,
       title: filename ? titleFromImportFilename(filename, locale) : current.title,
-      configId: inferConfigFromColumns(mapped.map((m) => m.key)),
+      configId: hasInstitutionalContent
+        ? "institutional"
+        : inferConfigFromColumns(importedKeys),
       rows: importedRows.length > 0 ? importedRows : [createRow()],
     },
     warnings,

@@ -30,6 +30,7 @@ import {
   moveRow,
   recomputeTimes,
   updateRowField,
+  updateRowInstitutional,
 } from "@/lib/sequence";
 import {
   buildPendingDisplayRows,
@@ -333,6 +334,12 @@ export function LessonSequenceApp() {
               }))
             }
             onOpenComment={(rowId) => setCommentRowId(rowId)}
+            onChangeInstitutional={(rowId, institutional) =>
+              updateLive((s) => ({
+                ...s,
+                rows: updateRowInstitutional(s.rows, rowId, institutional),
+              }))
+            }
           />
         </div>
       </main>

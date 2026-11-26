@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type DragEvent } from "react";
+import { Fragment, useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { IconButton } from "@/components/atoms/IconButton";
 import {
@@ -12,6 +12,13 @@ import {
   GripIcon,
 } from "@/components/atoms/icons";
 import { SequenceCell } from "@/components/molecules/SequenceCell";
+import { FrameworkSummaryCell } from "@/components/organisms/institutional/FrameworkSummaryCell";
+import { InstitutionalPanel } from "@/components/organisms/institutional/InstitutionalPanel";
+import {
+  isFrameworkKey,
+  type FrameworkKey,
+  type InstitutionalAnalysis,
+} from "@/lib/institutional";
 import type { ActivityRow, ColumnDef, FieldKey } from "@/lib/types";
 import {
   getFieldDiffKind,
@@ -45,6 +52,7 @@ export function SequenceTable({
   onDelete,
   onMove,
   onOpenComment,
+  onChangeInstitutional,
 }: {
   displayRows: PendingDisplayRow[];
   columns: ColumnDef[];
@@ -56,11 +64,23 @@ export function SequenceTable({
   onDelete: (rowId: string) => void;
   onMove: (fromEffective: number, toEffective: number) => void;
   onOpenComment: (rowId: string) => void;
+  onChangeInstitutional: (rowId: string, institutional: InstitutionalAnalysis) => void;
 }) {
   const { t } = useTranslation();
+  const [openByRow, setOpenByRow] = useState<Record<string, FrameworkKey[]>>({});
   const [draggingEffective, setDraggingEffective] = useState<number | null>(null);
   /** Insertion slot in [0, effectiveRowCount] among live rows. */
   const [dropSlot, setDropSlot] = useState<number | null>(null);
+
+  const toggleFramework = (rowId: string, key: FrameworkKey) => {
+    setOpenByRow((prev) => {
+      const current = prev[rowId] ?? [];
+      const next = current.includes(key)
+        ? current.filter((item) => item !== key)
+        : [...current, key];
+      return { ...prev, [rowId]: next };
+    });
+  };
 
   const clearDrag = () => {
     setDraggingEffective(null);
@@ -95,7 +115,7 @@ export function SequenceTable({
   };
 
   return (
-    <div className="overflow-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+    <div className="@container overflow-auto rounded-lg border border-slate-200 bg-white shadow-sm">
       <table className="w-full min-w-max border-collapse text-left">
         <thead>
           <tr className="border-b border-slate-200 bg-slate-50/90">
@@ -113,7 +133,14 @@ export function SequenceTable({
                     : "",
                 ].join(" ")}
               >
-                <span className="flex items-center gap-1">
+                <span
+                  className="flex items-center gap-1"
+                  title={
+                    isFrameworkKey(col.key)
+                      ? t(`institutional.${col.key}.question`)
+                      : undefined
+                  }
+                >
                   {col.label}
                   {col.key === "duration" && (
                     <span className="normal-case tracking-normal text-slate-400">
@@ -153,9 +180,14 @@ export function SequenceTable({
             const hasComment = Boolean(row.aiComment?.trim());
             const numberLabel = isDeleted ? t("common.emDash") : String(effectiveIndex + 1);
 
+            const openKeys = (openByRow[row.id] ?? []).filter((key) =>
+              columns.some((col) => col.key === key),
+            );
+            const showPanel = !isDeleted && openKeys.length > 0;
+
             return (
+              <Fragment key={item.key}>
               <tr
-                key={item.key}
                 onDragEnd={clearDrag}
                 onDragOver={
                   isLive
@@ -238,6 +270,7 @@ export function SequenceTable({
                   const previousValue = baseline
                     ? getRowFieldValue(baseline, col.key)
                     : null;
+                  const frameworkKey = isFrameworkKey(col.key) ? col.key : null;
                   return (
                     <td
                       key={col.key}
@@ -255,21 +288,32 @@ export function SequenceTable({
                       ].join(" ")}
                     >
                       <div className="flex h-full flex-col justify-start">
-                        <SequenceCell
-                          row={row}
-                          column={col}
-                          readOnly={isDeleted}
-                          fieldDiff={fieldDiff}
-                          previousValue={previousValue}
-                          onChange={(key, value) =>
-                            onChangeField(row.id, key, value)
-                          }
-                          onClearManualStart={
-                            col.key === "startTime" && !isDeleted
-                              ? () => onClearManualStart(row.id)
-                              : undefined
-                          }
-                        />
+                        {frameworkKey ? (
+                          <FrameworkSummaryCell
+                            framework={frameworkKey}
+                            analysis={row.institutional}
+                            open={openKeys.includes(frameworkKey)}
+                            changed={fieldDiff === "changed" || fieldDiff === "added"}
+                            readOnly={isDeleted}
+                            onToggle={() => toggleFramework(row.id, frameworkKey)}
+                          />
+                        ) : (
+                          <SequenceCell
+                            row={row}
+                            column={col}
+                            readOnly={isDeleted}
+                            fieldDiff={fieldDiff}
+                            previousValue={previousValue}
+                            onChange={(key, value) =>
+                              onChangeField(row.id, key, value)
+                            }
+                            onClearManualStart={
+                              col.key === "startTime" && !isDeleted
+                                ? () => onClearManualStart(row.id)
+                                : undefined
+                            }
+                          />
+                        )}
                       </div>
                     </td>
                   );
@@ -329,6 +373,21 @@ export function SequenceTable({
                   )}
                 </td>
               </tr>
+              {showPanel && (
+                <tr className="border-b border-slate-100 bg-slate-50/80">
+                  <td colSpan={columns.length + 2} className="p-0">
+                    <InstitutionalPanel
+                      analysis={row.institutional}
+                      openKeys={openKeys}
+                      onChange={(institutional) =>
+                        onChangeInstitutional(row.id, institutional)
+                      }
+                      onClose={(key) => toggleFramework(row.id, key)}
+                    />
+                  </td>
+                </tr>
+              )}
+              </Fragment>
             );
           })}
         </tbody>

@@ -67,6 +67,46 @@ export const COLUMN_REGISTRY: Record<FieldKey, ColumnDef> = {
     compact: true,
     computed: true,
   },
+  variation: {
+    key: "variation",
+    label: "Variation",
+    exportLabel: "Theory of variation",
+    kind: "framework",
+    minWidth: 148,
+    compact: true,
+  },
+  semiotic: {
+    key: "semiotic",
+    label: "Registers",
+    exportLabel: "Semiotic registers",
+    kind: "framework",
+    minWidth: 148,
+    compact: true,
+  },
+  communicative: {
+    key: "communicative",
+    label: "Discourse",
+    exportLabel: "Communicative approaches",
+    kind: "framework",
+    minWidth: 148,
+    compact: true,
+  },
+  misunderstandings: {
+    key: "misunderstandings",
+    label: "Misunderstandings",
+    exportLabel: "Misunderstandings and secondarisation",
+    kind: "framework",
+    minWidth: 168,
+    compact: true,
+  },
+  metacognition: {
+    key: "metacognition",
+    label: "Metacognition",
+    exportLabel: "Metacognition",
+    kind: "framework",
+    minWidth: 148,
+    compact: true,
+  },
 };
 
 export function getColumn(key: FieldKey): ColumnDef {

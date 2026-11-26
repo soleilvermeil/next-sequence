@@ -8,6 +8,7 @@ import {
   SYSTEM_PROMPT,
 } from "@/lib/ai/sequence-mcp";
 import { recomputeTimes } from "@/lib/sequence";
+import { institutionalForAi } from "@/lib/institutional";
 
 export type ChatRequestBody = {
   messages: ChatMessage[];
@@ -59,6 +60,7 @@ export async function runSequenceChat(
       endTime: r.endTime,
       startTimeManual: r.startTimeManual,
       aiComment: r.aiComment,
+      institutional: institutionalForAi(r.institutional),
     })),
   };
 

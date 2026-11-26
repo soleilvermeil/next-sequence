@@ -40,6 +40,8 @@ export function SequenceCell({
   const locale = getActiveLocale();
   const value = getRowFieldValue(row, column.key);
 
+  if (column.kind === "framework") return null;
+
   if (readOnly) {
     return (
       <div className="px-1.5 py-1">

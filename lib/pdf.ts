@@ -13,6 +13,8 @@ import {
   type AppLocale,
 } from "@/lib/i18n";
 import type { NamedActivityType } from "./activity-types";
+import { isFrameworkKey } from "./institutional";
+import { institutionalAppendix } from "./institutional-format";
 
 function safeFilename(title: string): string {
   return title.replace(/[^\w\s-]/g, "").trim() || "lesson-sequence";
@@ -41,7 +43,9 @@ export function exportSequenceToPdf(
 ): void {
   const t = tFor(locale);
   const config = getConfig(state.configId);
-  const columns = config.columns.map((key) => localizeColumn(key, locale));
+  const columns = config.columns
+    .filter((key) => !isFrameworkKey(key))
+    .map((key) => localizeColumn(key, locale));
   const wide = columns.length >= 5;
   const emDash = t("common.emDash");
 
@@ -185,6 +189,56 @@ export function exportSequenceToPdf(
     },
   });
 
+  const blocks = institutionalAppendix(state.rows, t);
+  if (blocks.length > 0) {
+    const maxWidth = pageWidth - marginX * 2;
+    const bodyColor: [number, number, number] = [30, 41, 59];
+    const muted: [number, number, number] = [100, 116, 139];
+    let y = 0;
+
+    const ensureSpace = (needed: number) => {
+      if (y === 0 || y + needed > pageHeight - 16) {
+        doc.addPage();
+        y = 16;
+      }
+    };
+
+    const write = (
+      text: string,
+      size: number,
+      font: "bold" | "normal",
+      color: [number, number, number],
+      indent: number,
+    ) => {
+      doc.setFont("helvetica", font);
+      doc.setFontSize(size);
+      doc.setTextColor(...color);
+      const wrapped = doc.splitTextToSize(text, Math.max(20, maxWidth - indent)) as string[];
+      for (const line of wrapped) {
+        ensureSpace(5);
+        doc.text(line, marginX + indent, y);
+        y += size * 0.45 + 1.6;
+      }
+    };
+
+    doc.addPage();
+    y = 16;
+    write(t("institutional.pdfHeading"), 13, "bold", [15, 23, 42], 0);
+    y += 1;
+    write(t("institutional.pdfIntro"), 8, "normal", muted, 0);
+    y += 3;
+
+    for (const block of blocks) {
+      ensureSpace(12);
+      write(block.title, 11, "bold", [15, 23, 42], 0);
+      y += 1;
+      for (const line of block.lines) {
+        write(line.text, 8, line.bold ? "bold" : "normal", bodyColor, line.indent * 4);
+      }
+      y += 3;
+    }
+  }
+
   const totalPages = doc.getNumberOfPages();
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
@@ -193,6 +247,7 @@ export function exportSequenceToPdf(
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184);
+    doc.text(t("brand.name"), marginX, pageHeight - 8);
     doc.text(
       t("pdf.pageOf", { page: i, total: totalPages }),
       pageWidth - marginX,
