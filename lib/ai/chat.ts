@@ -9,6 +9,8 @@ import {
 } from "@/lib/ai/sequence-mcp";
 import { isClarificationForm, type ClarificationForm } from "@/lib/clarification";
 import { recomputeTimes } from "@/lib/sequence";
+import { visibleConfigId } from "@/lib/configs";
+import { INSTITUTIONAL_FEATURES_ENABLED } from "@/lib/features";
 import { institutionalForAi } from "@/lib/institutional";
 
 export type ChatRequestBody = {
@@ -49,7 +51,7 @@ export async function runSequenceChat(
 
   const snapshot = {
     title: sequence.title,
-    configId: sequence.configId,
+    configId: visibleConfigId(sequence.configId),
     rows: sequence.rows.map((r, i) => ({
       index: i,
       id: r.id,
@@ -62,7 +64,9 @@ export async function runSequenceChat(
       endTime: r.endTime,
       startTimeManual: r.startTimeManual,
       aiComment: r.aiComment,
-      institutional: institutionalForAi(r.institutional),
+      ...(INSTITUTIONAL_FEATURES_ENABLED
+        ? { institutional: institutionalForAi(r.institutional) }
+        : {}),
     })),
   };
 

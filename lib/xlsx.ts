@@ -2,7 +2,8 @@ import * as XLSX from "xlsx";
 import type { ActivityRow, FieldKey, SequenceState } from "./types";
 import { parseActivityType } from "./activity-types";
 import { COLUMN_REGISTRY, fieldKeyFromExportLabel } from "./columns";
-import { getConfig, inferConfigFromColumns } from "./configs";
+import { getConfig, inferConfigFromColumns, visibleConfigId } from "./configs";
+import { INSTITUTIONAL_FEATURES_ENABLED } from "./features";
 import { isFrameworkKey, isInstitutionalEmpty } from "./institutional";
 import { createRow, getRowFieldValue, recomputeTimes } from "./sequence";
 import {
@@ -107,7 +108,7 @@ export function exportSequenceToXlsx(
   state: SequenceState,
   locale: AppLocale = getActiveLocale(),
 ): void {
-  const config = getConfig(state.configId);
+  const config = getConfig(visibleConfigId(state.configId));
   const columns = config.columns
     .filter((key) => !isFrameworkKey(key))
     .map((key) => localizeColumn(key, locale));
@@ -126,7 +127,9 @@ export function exportSequenceToXlsx(
   const sheet = XLSX.utils.json_to_sheet(data, { header: headers });
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet, t("pdf.sheetName"));
-  appendInstitutionalSheets(book, state.rows);
+  if (INSTITUTIONAL_FEATURES_ENABLED) {
+    appendInstitutionalSheets(book, state.rows);
+  }
 
   const safeTitle =
     state.title.replace(/[^\w\s-]/g, "").trim() ||
@@ -227,9 +230,10 @@ export function importSequenceFromXlsx(
     state: {
       ...current,
       title: filename ? titleFromImportFilename(filename, locale) : current.title,
-      configId: hasInstitutionalContent
-        ? "institutional"
-        : inferConfigFromColumns(importedKeys),
+      configId:
+        INSTITUTIONAL_FEATURES_ENABLED && hasInstitutionalContent
+          ? "institutional"
+          : inferConfigFromColumns(importedKeys),
       rows: importedRows.length > 0 ? importedRows : [createRow()],
     },
     warnings,

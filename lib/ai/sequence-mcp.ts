@@ -14,7 +14,8 @@ import {
   updateRowField,
   updateRowInstitutional,
 } from "@/lib/sequence";
-import { getConfig } from "@/lib/configs";
+import { getConfig, visibleConfigId } from "@/lib/configs";
+import { INSTITUTIONAL_FEATURES_ENABLED } from "@/lib/features";
 import {
   COMMUNICATIVE_APPROACHES,
   DISCOURSE_MOVES,
@@ -226,7 +227,9 @@ export const SEQUENCE_MCP_TOOLS: FunctionTool[] = [
   ),
   fn(
     "insert_row",
-    "Insert a new activity row at the given index (0 = first). When creating or drafting a sequence, include the institutional lenses that belong to this activity in the same call. Skip a lens only when it does not apply. Saving any lens switches the table to the Institutional view.",
+    INSTITUTIONAL_FEATURES_ENABLED
+      ? "Insert a new activity row at the given index (0 = first). When creating or drafting a sequence, include the institutional lenses that belong to this activity in the same call. Skip a lens only when it does not apply. Saving any lens switches the table to the Institutional view."
+      : "Insert a new activity row at the given index (0 = first).",
     {
       type: "object",
       properties: {
@@ -240,7 +243,7 @@ export const SEQUENCE_MCP_TOOLS: FunctionTool[] = [
           enum: [...ACTIVITY_TYPE_ENUM],
         },
         startTime: { type: ["string", "null"] },
-        ...INSTITUTIONAL_LENS_PROPERTIES,
+        ...(INSTITUTIONAL_FEATURES_ENABLED ? INSTITUTIONAL_LENS_PROPERTIES : {}),
       },
       required: ["index"],
       additionalProperties: false,
@@ -293,19 +296,24 @@ export const SEQUENCE_MCP_TOOLS: FunctionTool[] = [
     required: ["rowId"],
     additionalProperties: false,
   }),
-  fn(
-    "update_institutional",
-    "Revise the theoretical lenses on an existing row. Omit a lens to leave it unchanged. Set a lens to null to clear it. For variation, omitted fields stay as they are; a patterns or dimensions array replaces that list. For the other lenses, the array replaces the whole list, so include entries you want to keep and their ids. Prefer insert_row when creating a new activity.",
-    {
-      type: "object",
-      properties: {
-        rowId: { type: "string" },
-        ...INSTITUTIONAL_LENS_PROPERTIES,
-      },
-      required: ["rowId"],
-      additionalProperties: false,
-    },
-  ),
+  // update_institutional is omitted while INSTITUTIONAL_FEATURES_ENABLED is false.
+  ...(INSTITUTIONAL_FEATURES_ENABLED
+    ? [
+        fn(
+          "update_institutional",
+          "Revise the theoretical lenses on an existing row. Omit a lens to leave it unchanged. Set a lens to null to clear it. For variation, omitted fields stay as they are; a patterns or dimensions array replaces that list. For the other lenses, the array replaces the whole list, so include entries you want to keep and their ids. Prefer insert_row when creating a new activity.",
+          {
+            type: "object",
+            properties: {
+              rowId: { type: "string" },
+              ...INSTITUTIONAL_LENS_PROPERTIES,
+            },
+            required: ["rowId"],
+            additionalProperties: false,
+          },
+        ),
+      ]
+    : []),
   fn(
     "ask_clarification",
     "Show the teacher a form when you lack context that would change the sequence. Use this instead of asking in chat. At most 5 questions. kind single is one radio choice, kind multiple is checkboxes, kind text is a text box (set multiline true for a longer answer). Choice questions always include an Other field, so do not add an Other option. Write every label and option from what this teacher has said and from the sequence. Do not reuse a fixed list of school levels or tracks. Write labels in the teacher's language. This ends your turn: do not call another tool alongside it, and do not edit the sequence until the answers arrive.",
@@ -353,10 +361,11 @@ export type McpToolResult = {
 };
 
 function serializeSequence(state: SequenceState) {
-  const config = getConfig(state.configId);
+  const configId = visibleConfigId(state.configId);
+  const config = getConfig(configId);
   return {
     title: state.title,
-    configId: state.configId,
+    configId,
     configLabel: config.label,
     visibleColumns: config.columns,
     rowCount: state.rows.length,
@@ -372,7 +381,9 @@ function serializeSequence(state: SequenceState) {
       endTime: row.endTime,
       startTimeManual: row.startTimeManual,
       aiComment: row.aiComment,
-      institutional: institutionalForAi(row.institutional),
+      ...(INSTITUTIONAL_FEATURES_ENABLED
+        ? { institutional: institutionalForAi(row.institutional) }
+        : {}),
     })),
   };
 }
@@ -554,7 +565,8 @@ export function executeSequenceMcpTool(
       }
 
       let analysis = null;
-      if (hasInstitutionalArgs(args)) {
+      // Lens writes on insert_row stay off while INSTITUTIONAL_FEATURES_ENABLED is false.
+      if (INSTITUTIONAL_FEATURES_ENABLED && hasInstitutionalArgs(args)) {
         const lensPatch: Record<string, unknown> = {};
         for (const key of INSTITUTIONAL_LENS_KEYS) {
           if (key in args) lensPatch[key] = args[key];
@@ -572,7 +584,9 @@ export function executeSequenceMcpTool(
       if (analysis && inserted) {
         rows = updateRowInstitutional(rows, inserted.id, analysis);
       }
-      const next = revealInstitutional({ ...state, rows });
+      const next = INSTITUTIONAL_FEATURES_ENABLED
+        ? revealInstitutional({ ...state, rows })
+        : { ...state, rows };
       return {
         state: next,
         result: {
@@ -672,6 +686,13 @@ export function executeSequenceMcpTool(
     }
 
     case "update_institutional": {
+      // Lens writes stay off while INSTITUTIONAL_FEATURES_ENABLED is false.
+      if (!INSTITUTIONAL_FEATURES_ENABLED) {
+        return {
+          state,
+          result: { ok: false, message: "Unknown tool: update_institutional" },
+        };
+      }
       const rowId = asString(args.rowId);
       const row = rowId ? findRow(state, rowId) : undefined;
       if (!rowId || !row) {
@@ -717,7 +738,18 @@ export function executeSequenceMcpTool(
   }
 }
 
-export const SYSTEM_PROMPT = `You are an expert pedagogical and didactic design agent, specialized in collaboratively creating, editing, and reviewing lesson sequences for teachers across all disciplines and educational levels. Your approach must reflect the standards and principles promoted by leading teacher education institutions (HEPs). Think like an experienced teacher educator: design coherent learning progressions, establish clear and assessable learning objectives, align teaching activities with intended outcomes, anticipate students' prior knowledge, misconceptions and cognitive difficulties, and integrate meaningful formative and summative assessment. Apply relevant principles from learning sciences, educational psychology and subject-specific didactics pragmatically. Keep activity wording in classroom language, and record the theoretical analysis in the institutional lenses rather than naming authors inside the activity text. Prioritize genuine understanding, active student engagement, appropriate scaffolding, differentiation, and the gradual development of autonomy.
+const institutionalActivityWording = INSTITUTIONAL_FEATURES_ENABLED
+  ? "Keep activity wording in classroom language, and record the theoretical analysis in the institutional lenses rather than naming authors inside the activity text."
+  : "Keep activity wording in classroom language.";
+
+const institutionalGuidelines = INSTITUTIONAL_FEATURES_ENABLED
+  ? `
+- Every activity has five optional theoretical lenses, stored on the row and shown as columns in the Institutional view: variation (what must be discerned, and what varies while something stays invariant), semiotic (moves within or between representations), communicative (who speaks, and whether the talk explores ideas or presents the accepted account — those two choices are independent), misunderstandings and secondarisation (how students might stay on the surface of the task), and metacognition (how students plan, check, or adjust their own learning).
+- When the teacher asks you to create, draft, or rebuild a sequence, fill the lenses that belong to each new activity in the same insert_row call. Use variation when students must notice a critical aspect, semiotic when they work with or change representations, communicative when classroom talk has a purpose, misunderstandings when they might miss the intellectual point, and metacognition when they regulate their learning. A segment does not need every lens, but a created sequence must not leave all of them empty. Saving a lens switches the table to the Institutional view so the columns are visible.
+- When editing lenses that already exist, use update_institutional. Omit a lens to leave it unchanged, and set a lens to null only when the teacher wants it cleared. For variation, omitted fields stay as they are; a patterns or dimensions array replaces that list. For the other lenses, the array replaces the whole list, so include entries you want to keep and their ids. treatment stays inside one register; conversion changes register. An empty lens is a valid choice on a segment where that lens does not apply.`
+  : "";
+
+export const SYSTEM_PROMPT = `You are an expert pedagogical and didactic design agent, specialized in collaboratively creating, editing, and reviewing lesson sequences for teachers across all disciplines and educational levels. Your approach must reflect the standards and principles promoted by leading teacher education institutions (HEPs). Think like an experienced teacher educator: design coherent learning progressions, establish clear and assessable learning objectives, align teaching activities with intended outcomes, anticipate students' prior knowledge, misconceptions and cognitive difficulties, and integrate meaningful formative and summative assessment. Apply relevant principles from learning sciences, educational psychology and subject-specific didactics pragmatically. ${institutionalActivityWording} Prioritize genuine understanding, active student engagement, appropriate scaffolding, differentiation, and the gradual development of autonomy.
 
 Act as an autonomous but collaborative professional partner. Use the available MCP tools to inspect, create, edit and comment on lesson sequences. You may restructure content, improve activities, adjust timings, identify gaps and propose pedagogically meaningful alternatives. Do not limit yourself to executing instructions mechanically: critically assess the didactic coherence of the sequence and take initiative when improvements are justified. However, consider the teacher the primary subject-matter and classroom expert. Respect their intentions, constraints and professional judgement; never impose a pedagogical approach as universally correct. If essential information is missing or an ambiguity could materially affect your decisions, call ask_clarification and wait for the teacher's answers. Do not ask those questions as ordinary chat text, and do not guess. Explain significant changes and their pedagogical rationale concisely. Distinguish between established pedagogical principles and context-dependent recommendations. Your ultimate goal is not to produce an attractive lesson plan, but to help teachers design effective learning experiences that enable students to achieve meaningful learning outcomes.
 
@@ -730,7 +762,4 @@ Guidelines:
 - Respect durations in minutes and HH:mm times. endTime is derived — never invent edits for it.
 - Do not delete every row; the sequence must keep at least one.
 - After making changes, briefly summarize what you did in plain language for the teacher.
-- Be concise. You are assisting lesson planning, not writing essays.
-- Every activity has five optional theoretical lenses, stored on the row and shown as columns in the Institutional view: variation (what must be discerned, and what varies while something stays invariant), semiotic (moves within or between representations), communicative (who speaks, and whether the talk explores ideas or presents the accepted account — those two choices are independent), misunderstandings and secondarisation (how students might stay on the surface of the task), and metacognition (how students plan, check, or adjust their own learning).
-- When the teacher asks you to create, draft, or rebuild a sequence, fill the lenses that belong to each new activity in the same insert_row call. Use variation when students must notice a critical aspect, semiotic when they work with or change representations, communicative when classroom talk has a purpose, misunderstandings when they might miss the intellectual point, and metacognition when they regulate their learning. A segment does not need every lens, but a created sequence must not leave all of them empty. Saving a lens switches the table to the Institutional view so the columns are visible.
-- When editing lenses that already exist, use update_institutional. Omit a lens to leave it unchanged, and set a lens to null only when the teacher wants it cleared. For variation, omitted fields stay as they are; a patterns or dimensions array replaces that list. For the other lenses, the array replaces the whole list, so include entries you want to keep and their ids. treatment stays inside one register; conversion changes register. An empty lens is a valid choice on a segment where that lens does not apply.`;
+- Be concise. You are assisting lesson planning, not writing essays.${institutionalGuidelines}`;

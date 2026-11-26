@@ -14,7 +14,7 @@ import { RowCommentModal } from "@/components/molecules/RowCommentModal";
 import { LanguageSwitch } from "@/components/molecules/LanguageSwitch";
 import { Badge } from "@/components/atoms/Badge";
 import { useLocale } from "@/components/providers/I18nProvider";
-import { getConfig } from "@/lib/configs";
+import { getConfig, visibleConfigId } from "@/lib/configs";
 import {
   configDescription,
   configLabel,
@@ -81,7 +81,8 @@ export function LessonSequenceApp() {
   const effective = pending ?? accepted;
   const hasPending = pending !== null;
 
-  const config = getConfig(effective.configId);
+  const shownConfigId = visibleConfigId(effective.configId);
+  const config = getConfig(shownConfigId);
   const columns = useMemo(
     () => localizeColumns(config.columns, locale),
     [config.columns, locale],
@@ -124,8 +125,9 @@ export function LessonSequenceApp() {
   };
 
   const requestConfigChange = (id: ConfigId) => {
-    if (id === effective.configId) return;
-    const impact = analyzeConfigSwitch(effective.configId, id, effective.rows);
+    const fromId = visibleConfigId(effective.configId);
+    if (id === fromId) return;
+    const impact = analyzeConfigSwitch(fromId, id, effective.rows);
     if (impact.droppedWithData.length > 0) {
       setPendingSwitch(impact);
     } else {
@@ -146,10 +148,11 @@ export function LessonSequenceApp() {
       setPending(null);
       const messages = [t("toast.imported")];
       if (warnings.length) messages.push(...warnings);
-      if (next.configId !== effective.configId) {
+      const shownNext = visibleConfigId(next.configId);
+      if (shownNext !== visibleConfigId(effective.configId)) {
         messages.push(
           t("toast.switchedView", {
-            view: configLabel(next.configId, locale),
+            view: configLabel(shownNext, locale),
           }),
         );
       }
@@ -298,7 +301,7 @@ export function LessonSequenceApp() {
 
       <SequenceToolbar
         title={effective.title}
-        configId={effective.configId}
+        configId={shownConfigId}
         titlePending={hasPending && pending!.title !== accepted.title}
         previousTitle={accepted.title}
         onTitleChange={(title) => updateLive((s) => ({ ...s, title }))}
@@ -323,7 +326,7 @@ export function LessonSequenceApp() {
       <main className="flex-1 px-4 py-4 sm:px-6 lg:px-8">
         <div className="mx-auto w-full max-w-[1600px]">
           <p className="mb-3 text-xs leading-relaxed text-slate-500">
-            {configDescription(effective.configId, locale)} {t("table.hint")}
+            {configDescription(shownConfigId, locale)} {t("table.hint")}
             {hasPending && (
               <>
                 {" "}

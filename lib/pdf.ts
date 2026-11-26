@@ -1,7 +1,8 @@
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import type { SequenceState } from "./types";
-import { getConfig } from "./configs";
+import { getConfig, visibleConfigId } from "./configs";
+import { INSTITUTIONAL_FEATURES_ENABLED } from "./features";
 import { getRowFieldValue, totalDurationMinutes } from "./sequence";
 import { formatDurationShort } from "./time";
 import {
@@ -42,7 +43,8 @@ export function exportSequenceToPdf(
   locale: AppLocale = getActiveLocale(),
 ): void {
   const t = tFor(locale);
-  const config = getConfig(state.configId);
+  const shownConfigId = visibleConfigId(state.configId);
+  const config = getConfig(shownConfigId);
   const columns = config.columns
     .filter((key) => !isFrameworkKey(key))
     .map((key) => localizeColumn(key, locale));
@@ -60,7 +62,7 @@ export function exportSequenceToPdf(
   const marginX = 12;
   const title = state.title.trim() || t("common.untitledLesson");
   const durationLabel = formatDurationShort(totalDurationMinutes(state.rows));
-  const cfgLabel = configLabel(state.configId, locale);
+  const cfgLabel = configLabel(shownConfigId, locale);
   const count = state.rows.length;
   const suffix = t(count === 1 ? "pdf.activitySuffix_one" : "pdf.activitySuffix_other");
 
@@ -189,7 +191,9 @@ export function exportSequenceToPdf(
     },
   });
 
-  const blocks = institutionalAppendix(state.rows, t);
+  const blocks = INSTITUTIONAL_FEATURES_ENABLED
+    ? institutionalAppendix(state.rows, t)
+    : [];
   if (blocks.length > 0) {
     const maxWidth = pageWidth - marginX * 2;
     const bodyColor: [number, number, number] = [30, 41, 59];

@@ -1,5 +1,10 @@
 import type { ConfigId, FieldKey, TableConfig } from "./types";
 import { getColumns } from "./columns";
+import { INSTITUTIONAL_FEATURES_ENABLED } from "./features";
+
+const INSTITUTIONAL_CONFIG_ID = "institutional";
+/** Shown in place of the Institutional view while that feature is off. */
+const INSTITUTIONAL_FALLBACK_CONFIG_ID: ConfigId = "detailed";
 
 /**
  * Table configurations. Add new configs here without changing row storage.
@@ -68,8 +73,18 @@ export function getConfig(id: ConfigId): TableConfig {
   return TABLE_CONFIGS[id] ?? TABLE_CONFIGS[DEFAULT_CONFIG_ID];
 }
 
+/** Config id the teacher actually sees. Institutional falls back while the feature is off. */
+export function visibleConfigId(id: ConfigId): ConfigId {
+  if (!INSTITUTIONAL_FEATURES_ENABLED && id === INSTITUTIONAL_CONFIG_ID) {
+    return INSTITUTIONAL_FALLBACK_CONFIG_ID;
+  }
+  return id;
+}
+
 export function listConfigs(): TableConfig[] {
-  return Object.values(TABLE_CONFIGS);
+  const configs = Object.values(TABLE_CONFIGS);
+  if (INSTITUTIONAL_FEATURES_ENABLED) return configs;
+  return configs.filter((config) => config.id !== INSTITUTIONAL_CONFIG_ID);
 }
 
 export function configHasField(id: ConfigId, key: FieldKey): boolean {
