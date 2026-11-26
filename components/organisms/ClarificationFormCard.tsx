@@ -14,25 +14,17 @@ import {
 type Draft = {
   choice: string;
   choices: string[];
-  other: boolean;
   otherText: string;
-  text: string;
 };
 
 function emptyDraft(): Draft {
-  return { choice: "", choices: [], other: false, otherText: "", text: "" };
+  return { choice: "", choices: [], otherText: "" };
 }
 
 function answerFor(question: ClarificationQuestion, draft: Draft): ClarificationAnswer | null {
-  if (question.kind === "text") {
-    const text = draft.text.trim();
-    if (!text) return null;
-    return { questionId: question.id, selectedOptionIds: [], otherText: "", text };
-  }
+  const otherText = draft.otherText.trim();
   if (question.kind === "single") {
-    if (draft.choice === "other") {
-      const otherText = draft.otherText.trim();
-      if (!otherText) return null;
+    if (otherText) {
       return { questionId: question.id, selectedOptionIds: [], otherText, text: "" };
     }
     if (!draft.choice) return null;
@@ -43,8 +35,6 @@ function answerFor(question: ClarificationQuestion, draft: Draft): Clarification
       text: "",
     };
   }
-  const otherText = draft.other ? draft.otherText.trim() : "";
-  if (draft.other && !otherText) return null;
   if (!draft.choices.length && !otherText) return null;
   return {
     questionId: question.id,
@@ -150,89 +140,56 @@ export function ClarificationFormCard({
             {question.help ? (
               <p className="text-[11px] leading-relaxed text-slate-500">{question.help}</p>
             ) : null}
-            {question.kind === "text" ? (
-              question.multiline ? (
-                <textarea
-                  value={draft.text}
-                  rows={3}
-                  disabled={disabled}
-                  placeholder={question.placeholder}
-                  onChange={(event) => patch(question.id, { text: event.target.value })}
-                  className={`${fieldClass} resize-y`}
-                />
-              ) : (
-                <input
-                  type="text"
-                  value={draft.text}
-                  disabled={disabled}
-                  placeholder={question.placeholder}
-                  onChange={(event) => patch(question.id, { text: event.target.value })}
-                  className={fieldClass}
-                />
-              )
-            ) : (
-              <div className="space-y-1">
-                {question.options.map((option) => {
-                  const selected =
-                    question.kind === "single"
-                      ? draft.choice === option.id
-                      : draft.choices.includes(option.id);
-                  return (
-                    <label
-                      key={option.id}
-                      className="flex items-start gap-2 text-sm leading-snug text-slate-800"
-                    >
-                      <input
-                        type={question.kind === "single" ? "radio" : "checkbox"}
-                        name={question.id}
-                        checked={selected}
-                        disabled={disabled}
-                        onChange={() => {
-                          if (question.kind === "single") {
-                            patch(question.id, { choice: option.id, other: false });
-                          } else {
-                            const choices = selected
-                              ? draft.choices.filter((id) => id !== option.id)
-                              : [...draft.choices, option.id];
-                            patch(question.id, { choices });
-                          }
-                        }}
-                        className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-teal-800"
-                      />
-                      <span>{option.label}</span>
-                    </label>
-                  );
-                })}
-                <label className="flex items-start gap-2 text-sm leading-snug text-slate-800">
-                  <input
-                    type={question.kind === "single" ? "radio" : "checkbox"}
-                    name={question.id}
-                    checked={question.kind === "single" ? draft.choice === "other" : draft.other}
-                    disabled={disabled}
-                    onChange={() => {
-                      if (question.kind === "single") {
-                        patch(question.id, { choice: "other", other: true });
-                      } else {
-                        patch(question.id, { other: !draft.other });
-                      }
-                    }}
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-teal-800"
-                  />
-                  <span>{t("ai.formOther")}</span>
-                </label>
-                {(question.kind === "single" ? draft.choice === "other" : draft.other) && (
-                  <input
-                    type="text"
-                    value={draft.otherText}
-                    disabled={disabled}
-                    placeholder={t("ai.formOtherPlaceholder")}
-                    onChange={(event) => patch(question.id, { otherText: event.target.value })}
-                    className={fieldClass}
-                    aria-label={t("ai.formOtherPlaceholder")}
-                  />
-                )}
-              </div>
-            )}
+            <div className="space-y-1">
+              {question.options.map((option) => {
+                const selected =
+                  question.kind === "single"
+                    ? draft.choice === option.id
+                    : draft.choices.includes(option.id);
+                return (
+                  <label
+                    key={option.id}
+                    className="flex items-start gap-2 text-sm leading-snug text-slate-800"
+                  >
+                    <input
+                      type={question.kind === "single" ? "radio" : "checkbox"}
+                      name={question.id}
+                      checked={selected}
+                      disabled={disabled}
+                      onChange={() => {
+                        if (question.kind === "single") {
+                          patch(question.id, { choice: option.id, otherText: "" });
+                        } else {
+                          const choices = selected
+                            ? draft.choices.filter((id) => id !== option.id)
+                            : [...draft.choices, option.id];
+                          patch(question.id, { choices });
+                        }
+                      }}
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-teal-800"
+                    />
+                    <span>{option.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">{t("ai.formOther")}</span>
+              <input
+                type="text"
+                value={draft.otherText}
+                disabled={disabled}
+                placeholder={t("ai.formOtherPlaceholder")}
+                onChange={(event) => {
+                  const otherText = event.target.value;
+                  patch(question.id, {
+                    otherText,
+                    ...(question.kind === "single" && otherText.trim() ? { choice: "" } : {}),
+                  });
+                }}
+                className={fieldClass}
+              />
+            </label>
           </fieldset>
         );
       })}

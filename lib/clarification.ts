@@ -3,7 +3,7 @@
 export const MAX_CLARIFICATION_QUESTIONS = 5;
 export const MAX_CLARIFICATION_OPTIONS = 8;
 
-export type ClarificationKind = "single" | "multiple" | "text";
+export type ClarificationKind = "single" | "multiple";
 
 export interface ClarificationOption {
   id: string;
@@ -16,11 +16,7 @@ export interface ClarificationQuestion {
   /** Question shown to the teacher. */
   label: string;
   help?: string;
-  /** Used by text questions. */
-  placeholder?: string;
-  /** Used by text questions. */
-  multiline?: boolean;
-  /** Choice questions only. The form adds an Other field itself. */
+  /** The form adds an Other field after these options. */
   options: ClarificationOption[];
 }
 
@@ -35,7 +31,6 @@ export interface ClarificationAnswer {
   selectedOptionIds: string[];
   /** Text typed in the Other field. */
   otherText: string;
-  /** Text typed for a text question. */
   text: string;
 }
 
@@ -44,9 +39,9 @@ export interface ClarificationResponse {
   answers?: ClarificationAnswer[];
 }
 
-const KINDS: readonly ClarificationKind[] = ["single", "multiple", "text"];
+const KINDS: readonly ClarificationKind[] = ["single", "multiple"];
 const ROOT_FIELDS = ["intro", "questions"];
-const QUESTION_FIELDS = ["id", "kind", "label", "help", "placeholder", "multiline", "options"];
+const QUESTION_FIELDS = ["id", "kind", "label", "help", "options"];
 const OTHER_LABEL = /^(other|autre)\s*:?$/i;
 
 export type ParseResult =
@@ -147,65 +142,51 @@ export function parseClarificationForm(raw: unknown): ParseResult {
     if (!label.ok) return label;
     const help = optionalText(item.help, 240, `${where} help`);
     if (!help.ok) return help;
-    const placeholder = optionalText(item.placeholder, 80, `${where} placeholder`);
-    if (!placeholder.ok) return placeholder;
-    if (item.multiline !== undefined && typeof item.multiline !== "boolean") {
-      return { ok: false, error: `${where} multiline must be a boolean.` };
-    }
 
     const id = questionId(item.id, index);
     if (seenIds.has(id)) return { ok: false, error: `${where} reuses id "${id}".` };
     seenIds.add(id);
 
-    const choice = kind === "single" || kind === "multiple";
-    let options: ClarificationOption[] = [];
-    if (item.options !== undefined && !Array.isArray(item.options)) {
+    if (!Array.isArray(item.options)) {
       return { ok: false, error: `${where} options must be an array of strings.` };
     }
-    if (choice) {
-      const rawOptions = Array.isArray(item.options) ? item.options : [];
-      const labels: string[] = [];
-      for (const option of rawOptions) {
-        if (typeof option !== "string" || !option.trim()) {
-          return { ok: false, error: `${where} options must be non-empty strings.` };
-        }
-        const optionLabel = option.trim();
-        if (optionLabel.length > 100) {
-          return { ok: false, error: `${where} has an option longer than 100 characters.` };
-        }
-        if (OTHER_LABEL.test(optionLabel)) continue;
-        if (labels.some((existing) => existing.toLowerCase() === optionLabel.toLowerCase())) {
-          return { ok: false, error: `${where} repeats the option "${optionLabel}".` };
-        }
-        labels.push(optionLabel);
+    const labels: string[] = [];
+    for (const option of item.options) {
+      if (typeof option !== "string" || !option.trim()) {
+        return { ok: false, error: `${where} options must be non-empty strings.` };
       }
-      if (labels.length < 1) {
-        return {
-          ok: false,
-          error: `${where} needs at least one option. Do not send Other; the form adds it.`,
-        };
+      const optionLabel = option.trim();
+      if (optionLabel.length > 100) {
+        return { ok: false, error: `${where} has an option longer than 100 characters.` };
       }
-      if (labels.length > MAX_CLARIFICATION_OPTIONS) {
-        return {
-          ok: false,
-          error: `${where} has too many options (max ${MAX_CLARIFICATION_OPTIONS}).`,
-        };
+      if (OTHER_LABEL.test(optionLabel)) continue;
+      if (labels.some((existing) => existing.toLowerCase() === optionLabel.toLowerCase())) {
+        return { ok: false, error: `${where} repeats the option "${optionLabel}".` };
       }
-      options = labels.map((optionLabel, optionIndex) => ({
-        id: `${id}o${optionIndex + 1}`,
-        label: optionLabel,
-      }));
-    } else if (Array.isArray(item.options) && item.options.length > 0) {
-      return { ok: false, error: `${where} is a text question and cannot have options.` };
+      labels.push(optionLabel);
     }
+    if (labels.length < 1) {
+      return {
+        ok: false,
+        error: `${where} needs at least one option. Do not send Other; the form adds that field.`,
+      };
+    }
+    if (labels.length > MAX_CLARIFICATION_OPTIONS) {
+      return {
+        ok: false,
+        error: `${where} has too many options (max ${MAX_CLARIFICATION_OPTIONS}).`,
+      };
+    }
+    const options = labels.map((optionLabel, optionIndex) => ({
+      id: `${id}o${optionIndex + 1}`,
+      label: optionLabel,
+    }));
 
     questions.push({
       id,
       kind,
       label: label.text,
       ...(help.text ? { help: help.text } : {}),
-      ...(kind === "text" && placeholder.text ? { placeholder: placeholder.text } : {}),
-      ...(kind === "text" && item.multiline ? { multiline: true } : {}),
       options,
     });
   }
@@ -226,15 +207,15 @@ export function isClarificationForm(value: unknown): value is ClarificationForm 
     return (
       typeof question.id === "string" &&
       typeof question.label === "string" &&
-      (question.kind === "single" || question.kind === "multiple" || question.kind === "text") &&
-      Array.isArray(question.options)
+      (question.kind === "single" || question.kind === "multiple") &&
+      Array.isArray(question.options) &&
+      question.options.length > 0
     );
   });
 }
 
 export function formatClarificationPrompt(form: ClarificationForm): string {
   const lines = form.questions.map((question, index) => {
-    if (question.kind === "text") return `${index + 1}. ${question.label}`;
     const options = question.options.map((option) => option.label).join(" | ");
     return `${index + 1}. ${question.label} [${options}]`;
   });
@@ -245,7 +226,6 @@ export function clarificationAnswerText(
   question: ClarificationQuestion,
   answer: ClarificationAnswer,
 ): string {
-  if (question.kind === "text") return answer.text.trim();
   const selected = question.options
     .filter((option) => answer.selectedOptionIds.includes(option.id))
     .map((option) => option.label);

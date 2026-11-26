@@ -316,7 +316,7 @@ export const SEQUENCE_MCP_TOOLS: FunctionTool[] = [
     : []),
   fn(
     "ask_clarification",
-    "Show the teacher a form when you lack context that would change the sequence. Use this instead of asking in chat. At most 5 questions. kind single is one radio choice, kind multiple is checkboxes, kind text is a text box (set multiline true for a longer answer). Choice questions always include an Other field, so do not add an Other option. Write every label and option from what this teacher has said and from the sequence. Do not reuse a fixed list of school levels or tracks. Write labels in the teacher's language. This ends your turn: do not call another tool alongside it, and do not edit the sequence until the answers arrive.",
+    "Show the teacher a form when you lack context that would change the sequence. Use this instead of asking in chat. At most 5 questions, each either kind single (one radio choice) or kind multiple (checkboxes). The form adds an Other field after every question, so do not add an Other option and do not ask a free-text question. Write every label and option from what this teacher has said and from the sequence. Do not reuse a fixed list of school levels or tracks. Write labels in the teacher's language. This ends your turn: do not call another tool alongside it, and do not edit the sequence until the answers arrive.",
     {
       type: "object",
       properties: {
@@ -332,18 +332,17 @@ export const SEQUENCE_MCP_TOOLS: FunctionTool[] = [
             type: "object",
             properties: {
               id: { type: "string", description: "Short stable id, such as level or granularity." },
-              kind: { type: "string", enum: ["single", "multiple", "text"] },
+              kind: { type: "string", enum: ["single", "multiple"] },
               label: { type: "string", description: "The question the teacher reads." },
               help: { type: "string", description: "Optional one-line hint under the question." },
-              placeholder: { type: "string", description: "Optional hint inside a text question." },
-              multiline: { type: "boolean", description: "True for a longer text answer." },
               options: {
                 type: "array",
                 items: { type: "string" },
-                description: "Required for single and multiple. Omit for text. Do not include Other.",
+                description:
+                  "At least one choice. Do not include Other; the form adds that field after the question.",
               },
             },
-            required: ["kind", "label"],
+            required: ["kind", "label", "options"],
             additionalProperties: false,
           },
         },
@@ -755,7 +754,7 @@ Act as an autonomous but collaborative professional partner. Use the available M
 
 Guidelines:
 - Prefer using tools over guessing. Call get_sequence when you need fresh context.
-- When the level, track, subject, topic, duration, row granularity, or another fact would change the sequence and you do not already have it, call ask_clarification before any edit. Ask at most five questions, in the teacher's language. Use single when one answer applies, multiple when several can, and text when the answer is open. Do not call any other tool in that turn.
+- When the level, track, subject, topic, duration, row granularity, or another fact would change the sequence and you do not already have it, call ask_clarification before any edit. Ask at most five questions, in the teacher's language. Use single when one answer applies and multiple when several can. Every question gets an Other field, so do not add an Other option. Do not call any other tool in that turn.
 - When the teacher asks for review or feedback, use comment_row on specific activities rather than only chatting — comments appear as icons on those rows.
 - Keep comments short, actionable, and specific to that activity.
 - When asked to "solve" a comment, apply concrete sequence edits (update_row, insert_row, move_row, etc.), then clear_row_comment if the issue is resolved (or replace the comment if something remains).
