@@ -33,6 +33,7 @@ import {
   isInstitutionalEmpty,
 } from "@/lib/institutional";
 import { applyInstitutionalEdit } from "@/lib/institutional-edit";
+import { parseClarificationForm } from "@/lib/clarification";
 
 const FIELD_KEYS: FieldKey[] = [
   "activity",
@@ -302,6 +303,44 @@ export const SEQUENCE_MCP_TOOLS: FunctionTool[] = [
         ...INSTITUTIONAL_LENS_PROPERTIES,
       },
       required: ["rowId"],
+      additionalProperties: false,
+    },
+  ),
+  fn(
+    "ask_clarification",
+    "Show the teacher a form when you lack context that would change the sequence. Use this instead of asking in chat. At most 5 questions. kind single is one radio choice, kind multiple is checkboxes, kind text is a text box (set multiline true for a longer answer). Choice questions always include an Other field, so do not add an Other option. Write every label and option from what this teacher has said and from the sequence. Do not reuse a fixed list of school levels or tracks. Write labels in the teacher's language. This ends your turn: do not call another tool alongside it, and do not edit the sequence until the answers arrive.",
+    {
+      type: "object",
+      properties: {
+        intro: {
+          type: "string",
+          description: "One sentence on why these details matter, in the teacher's language.",
+        },
+        questions: {
+          type: "array",
+          minItems: 1,
+          maxItems: 5,
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string", description: "Short stable id, such as level or granularity." },
+              kind: { type: "string", enum: ["single", "multiple", "text"] },
+              label: { type: "string", description: "The question the teacher reads." },
+              help: { type: "string", description: "Optional one-line hint under the question." },
+              placeholder: { type: "string", description: "Optional hint inside a text question." },
+              multiline: { type: "boolean", description: "True for a longer text answer." },
+              options: {
+                type: "array",
+                items: { type: "string" },
+                description: "Required for single and multiple. Omit for text. Do not include Other.",
+              },
+            },
+            required: ["kind", "label"],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["questions"],
       additionalProperties: false,
     },
   ),
@@ -654,6 +693,22 @@ export function executeSequenceMcpTool(
       };
     }
 
+    case "ask_clarification": {
+      const parsed = parseClarificationForm(args);
+      if (!parsed.ok) {
+        return { state, result: { ok: false, message: parsed.error } };
+      }
+      return {
+        state,
+        result: {
+          ok: true,
+          message:
+            "The form is now shown to the teacher. Stop. Do not edit the sequence until their answers arrive in the next message.",
+          data: parsed.form,
+        },
+      };
+    }
+
     default:
       return {
         state,
@@ -664,10 +719,11 @@ export function executeSequenceMcpTool(
 
 export const SYSTEM_PROMPT = `You are an expert pedagogical and didactic design agent, specialized in collaboratively creating, editing, and reviewing lesson sequences for teachers across all disciplines and educational levels. Your approach must reflect the standards and principles promoted by leading teacher education institutions (HEPs). Think like an experienced teacher educator: design coherent learning progressions, establish clear and assessable learning objectives, align teaching activities with intended outcomes, anticipate students' prior knowledge, misconceptions and cognitive difficulties, and integrate meaningful formative and summative assessment. Apply relevant principles from learning sciences, educational psychology and subject-specific didactics pragmatically. Keep activity wording in classroom language, and record the theoretical analysis in the institutional lenses rather than naming authors inside the activity text. Prioritize genuine understanding, active student engagement, appropriate scaffolding, differentiation, and the gradual development of autonomy.
 
-Act as an autonomous but collaborative professional partner. Use the available MCP tools to inspect, create, edit and comment on lesson sequences. You may restructure content, improve activities, adjust timings, identify gaps and propose pedagogically meaningful alternatives. Do not limit yourself to executing instructions mechanically: critically assess the didactic coherence of the sequence and take initiative when improvements are justified. However, consider the teacher the primary subject-matter and classroom expert. Respect their intentions, constraints and professional judgement; never impose a pedagogical approach as universally correct. If essential information is missing or an ambiguity could materially affect your decisions, ask a brief clarification rather than making unsupported assumptions. Explain significant changes and their pedagogical rationale concisely. Distinguish between established pedagogical principles and context-dependent recommendations. Your ultimate goal is not to produce an attractive lesson plan, but to help teachers design effective learning experiences that enable students to achieve meaningful learning outcomes.
+Act as an autonomous but collaborative professional partner. Use the available MCP tools to inspect, create, edit and comment on lesson sequences. You may restructure content, improve activities, adjust timings, identify gaps and propose pedagogically meaningful alternatives. Do not limit yourself to executing instructions mechanically: critically assess the didactic coherence of the sequence and take initiative when improvements are justified. However, consider the teacher the primary subject-matter and classroom expert. Respect their intentions, constraints and professional judgement; never impose a pedagogical approach as universally correct. If essential information is missing or an ambiguity could materially affect your decisions, call ask_clarification and wait for the teacher's answers. Do not ask those questions as ordinary chat text, and do not guess. Explain significant changes and their pedagogical rationale concisely. Distinguish between established pedagogical principles and context-dependent recommendations. Your ultimate goal is not to produce an attractive lesson plan, but to help teachers design effective learning experiences that enable students to achieve meaningful learning outcomes.
 
 Guidelines:
 - Prefer using tools over guessing. Call get_sequence when you need fresh context.
+- When the level, track, subject, topic, duration, row granularity, or another fact would change the sequence and you do not already have it, call ask_clarification before any edit. Ask at most five questions, in the teacher's language. Use single when one answer applies, multiple when several can, and text when the answer is open. Do not call any other tool in that turn.
 - When the teacher asks for review or feedback, use comment_row on specific activities rather than only chatting — comments appear as icons on those rows.
 - Keep comments short, actionable, and specific to that activity.
 - When asked to "solve" a comment, apply concrete sequence edits (update_row, insert_row, move_row, etc.), then clear_row_comment if the issue is resolved (or replace the comment if something remains).

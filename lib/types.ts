@@ -17,6 +17,7 @@ export type { ActivityType, NamedActivityType } from "./activity-types";
 export { ACTIVITY_TYPE_OPTIONS, parseActivityType } from "./activity-types";
 
 import type { ActivityType } from "./activity-types";
+import type { ClarificationForm, ClarificationResponse } from "./clarification";
 import type { InstitutionalAnalysis } from "./institutional";
 
 export type CellValue = string | number | null;
@@ -51,6 +52,10 @@ export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
+  /** Present when the assistant is asking for missing context. */
+  form?: ClarificationForm;
+  /** Set once the teacher answers the form or replies in their own words. */
+  formResponse?: ClarificationResponse;
 }
 
 export type ColumnKind =

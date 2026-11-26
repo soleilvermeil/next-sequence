@@ -12,6 +12,8 @@ import {
   SendIcon,
   SparklesIcon,
 } from "@/components/atoms/icons";
+import { ClarificationFormCard } from "@/components/organisms/ClarificationFormCard";
+import { clarificationVisibleReply, type ClarificationAnswer } from "@/lib/clarification";
 import type { ChatMessage } from "@/lib/types";
 
 export function AiAssistantPanel({
@@ -22,6 +24,7 @@ export function AiAssistantPanel({
   hasPending,
   onClose,
   onSend,
+  onSubmitForm,
   onClearError,
   onKeepAll,
   onUndoAll,
@@ -33,6 +36,7 @@ export function AiAssistantPanel({
   hasPending: boolean;
   onClose: () => void;
   onSend: (text: string) => void;
+  onSubmitForm: (messageId: string, answers: ClarificationAnswer[]) => void;
   onClearError: () => void;
   onKeepAll: () => void;
   onUndoAll: () => void;
@@ -41,6 +45,13 @@ export function AiAssistantPanel({
   const [draft, setDraft] = useState("");
   const [showLegalBanner, setShowLegalBanner] = useState(true);
   const [expanded, setExpanded] = useState(false);
+  const openFormId =
+    messages.find((message) => message.form && !message.formResponse)?.id ?? null;
+  const [expandedForForm, setExpandedForForm] = useState<string | null>(null);
+  if (openFormId && openFormId !== expandedForForm) {
+    setExpandedForForm(openFormId);
+    setExpanded(true);
+  }
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -140,19 +151,34 @@ export function AiAssistantPanel({
             {t("ai.empty")}
           </div>
         )}
-        {messages.map((m) => (
-          <div
-            key={m.id}
-            className={[
-              "max-w-[95%] rounded-lg px-2.5 py-2 text-sm leading-relaxed",
-              m.role === "user"
-                ? "ml-auto bg-teal-800 text-white"
-                : "mr-auto border border-slate-100 bg-slate-50 text-slate-800",
-            ].join(" ")}
-          >
-            <p className="whitespace-pre-wrap">{m.content}</p>
-          </div>
-        ))}
+        {messages.map((m) => {
+          const spoken = m.form ? clarificationVisibleReply(m.content, m.form) : m.content;
+          return (
+            <div
+              key={m.id}
+              className={[
+                "rounded-lg px-2.5 py-2 text-sm leading-relaxed",
+                m.role === "user"
+                  ? "ml-auto max-w-[95%] bg-teal-800 text-white"
+                  : m.form
+                    ? "mr-auto w-full border border-slate-100 bg-slate-50 text-slate-800"
+                    : "mr-auto max-w-[95%] border border-slate-100 bg-slate-50 text-slate-800",
+              ].join(" ")}
+            >
+              {spoken ? <p className="whitespace-pre-wrap">{spoken}</p> : null}
+              {m.form ? (
+                <div className={spoken ? "mt-2" : undefined}>
+                  <ClarificationFormCard
+                    form={m.form}
+                    response={m.formResponse}
+                    disabled={busy}
+                    onSubmit={(answers) => onSubmitForm(m.id, answers)}
+                  />
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
         {busy && (
           <div className="mr-auto flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-2 text-xs text-slate-500">
             <Spinner className="h-3.5 w-3.5" />

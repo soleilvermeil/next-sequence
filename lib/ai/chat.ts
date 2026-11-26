@@ -7,6 +7,7 @@ import {
   SEQUENCE_MCP_TOOLS,
   SYSTEM_PROMPT,
 } from "@/lib/ai/sequence-mcp";
+import { isClarificationForm, type ClarificationForm } from "@/lib/clarification";
 import { recomputeTimes } from "@/lib/sequence";
 import { institutionalForAi } from "@/lib/institutional";
 
@@ -18,6 +19,7 @@ export type ChatRequestBody = {
 export type ChatResponseBody = {
   reply: string;
   sequence: SequenceState;
+  form: ClarificationForm | null;
 };
 
 const MAX_TOOL_ROUNDS = 12;
@@ -75,6 +77,7 @@ ${JSON.stringify(snapshot, null, 2)}`;
   }));
 
   let reply = "";
+  let form: ClarificationForm | null = null;
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
     const response = await client.responses.create({
@@ -96,7 +99,11 @@ ${JSON.stringify(snapshot, null, 2)}`;
       break;
     }
 
-    for (const call of functionCalls) {
+    // A clarification form ends the turn. Skip any edits bundled with it.
+    const clarificationCall = functionCalls.find((call) => call.name === "ask_clarification");
+    const calls = clarificationCall ? [clarificationCall] : functionCalls;
+
+    for (const call of calls) {
       const { state: next, result } = executeSequenceMcpTool(
         sequence,
         call.name,
@@ -108,14 +115,24 @@ ${JSON.stringify(snapshot, null, 2)}`;
         call_id: call.call_id,
         output: JSON.stringify(result),
       });
+      if (call.name === "ask_clarification" && result.ok && isClarificationForm(result.data)) {
+        form = result.data;
+      }
+    }
+
+    if (form) {
+      reply = (response.output_text ?? "").trim();
+      break;
     }
   }
 
-  if (!reply) {
+  if (form) {
+    reply = reply || form.intro;
+  } else if (!reply) {
     reply = "Done. I updated the sequence with the tools available.";
   }
 
-  return { reply, sequence };
+  return { reply, sequence, form };
 }
 
 export class ChatConfigError extends Error {

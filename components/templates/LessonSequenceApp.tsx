@@ -36,6 +36,12 @@ import {
   buildPendingDisplayRows,
   sequencesEqual,
 } from "@/lib/ai/pending-diff";
+import {
+  formatClarificationAnswers,
+  formatClarificationPrompt,
+  isClarificationForm,
+  type ClarificationAnswer,
+} from "@/lib/clarification";
 import { exportSequenceToXlsx, importSequenceFromXlsx } from "@/lib/xlsx";
 import { exportSequenceToPdf } from "@/lib/pdf";
 import { exportSequenceTimeline } from "@/lib/timeline-export";
@@ -171,13 +177,18 @@ export function LessonSequenceApp() {
   };
 
   const sendChat = useCallback(
-    async (text: string) => {
+    async (text: string, history?: ChatMessage[]) => {
+      const prior = (history ?? chatMessages).map((message) =>
+        message.form && !message.formResponse
+          ? { ...message, formResponse: { status: "dismissed" as const } }
+          : message,
+      );
       const userMessage: ChatMessage = {
         id: newChatId(),
         role: "user",
         content: text,
       };
-      const nextMessages = [...chatMessages, userMessage];
+      const nextMessages = [...prior, userMessage];
       setChatMessages(nextMessages);
       setChatBusy(true);
       setChatError(null);
@@ -197,6 +208,7 @@ export function LessonSequenceApp() {
         const data = (await res.json()) as {
           reply?: string;
           sequence?: SequenceState;
+          form?: unknown;
           error?: string;
         };
         if (!res.ok) {
@@ -211,12 +223,21 @@ export function LessonSequenceApp() {
             setPending(next);
           }
         }
+        const form = isClarificationForm(data.form) ? data.form : undefined;
+        const spoken = data.reply?.trim() ?? "";
+        const transcript = form ? formatClarificationPrompt(form) : "";
+        const content = !form
+          ? spoken || "Done."
+          : !spoken || spoken === transcript || spoken === form.intro.trim()
+            ? transcript
+            : `${spoken}\n\n${transcript}`;
         setChatMessages((prev) => [
           ...prev,
           {
             id: newChatId(),
             role: "assistant",
-            content: data.reply?.trim() || "Done.",
+            content,
+            ...(form ? { form } : {}),
           },
         ]);
       } catch (err) {
@@ -229,6 +250,17 @@ export function LessonSequenceApp() {
     },
     [chatMessages, accepted, pending],
   );
+
+  const submitClarification = (messageId: string, answers: ClarificationAnswer[]) => {
+    const message = chatMessages.find((item) => item.id === messageId);
+    if (!message?.form || message.formResponse) return;
+    const history = chatMessages.map((item) =>
+      item.id === messageId
+        ? { ...item, formResponse: { status: "answered" as const, answers } }
+        : item,
+    );
+    void sendChat(formatClarificationAnswers(message.form, answers), history);
+  };
 
   const askSolveComment = () => {
     if (!commentRow?.aiComment) return;
@@ -389,6 +421,7 @@ export function LessonSequenceApp() {
         hasPending={hasPending}
         onClose={() => setAiOpen(false)}
         onSend={(text) => void sendChat(text)}
+        onSubmitForm={submitClarification}
         onClearError={() => setChatError(null)}
         onKeepAll={keepAllPending}
         onUndoAll={undoAllPending}
