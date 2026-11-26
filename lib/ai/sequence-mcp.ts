@@ -37,7 +37,10 @@ import { applyInstitutionalEdit } from "@/lib/institutional-edit";
 import { parseClarificationForm } from "@/lib/clarification";
 
 const FIELD_KEYS: FieldKey[] = [
+  "activityTitle",
   "activity",
+  "boardContent",
+  "projectiveDialogue",
   "duration",
   "anticipatedDifficulties",
   "supportStrategies",
@@ -205,7 +208,23 @@ export const SEQUENCE_MCP_TOOLS: FunctionTool[] = [
       type: "object",
       properties: {
         rowId: { type: "string" },
-        activity: { type: "string" },
+        activityTitle: {
+          type: "string",
+          description: "Short name of the activity",
+        },
+        activity: {
+          type: "string",
+          description: "Activity description: what the teacher and students do",
+        },
+        boardContent: {
+          type: "string",
+          description: "What is written on the board during this activity",
+        },
+        projectiveDialogue: {
+          type: "string",
+          description:
+            "Elements of the projective dialogue: anticipated questions, student contributions, and how the exchange should bring out the learning",
+        },
         duration: {
           type: ["number", "null"],
           description: "Duration in minutes, or null to clear",
@@ -234,7 +253,23 @@ export const SEQUENCE_MCP_TOOLS: FunctionTool[] = [
       type: "object",
       properties: {
         index: { type: "integer", minimum: 0 },
-        activity: { type: "string" },
+        activityTitle: {
+          type: "string",
+          description: "Short name of the activity",
+        },
+        activity: {
+          type: "string",
+          description: "Activity description: what the teacher and students do",
+        },
+        boardContent: {
+          type: "string",
+          description: "What is written on the board during this activity",
+        },
+        projectiveDialogue: {
+          type: "string",
+          description:
+            "Elements of the projective dialogue: anticipated questions, student contributions, and how the exchange should bring out the learning",
+        },
         duration: { type: ["number", "null"] },
         anticipatedDifficulties: { type: "string" },
         supportStrategies: { type: "string" },
@@ -371,7 +406,10 @@ function serializeSequence(state: SequenceState) {
     rows: state.rows.map((row, index) => ({
       index,
       id: row.id,
+      activityTitle: row.activityTitle ?? "",
       activity: row.activity,
+      boardContent: row.boardContent ?? "",
+      projectiveDialogue: row.projectiveDialogue ?? "",
       duration: row.duration,
       anticipatedDifficulties: row.anticipatedDifficulties,
       supportStrategies: row.supportStrategies,
@@ -478,7 +516,12 @@ export function executeSequenceMcpTool(
       let rows = state.rows;
       const updates: Partial<Record<FieldKey, string | number | null>> = {};
 
+      if ("activityTitle" in args) updates.activityTitle = asString(args.activityTitle) ?? "";
       if ("activity" in args) updates.activity = asString(args.activity) ?? "";
+      if ("boardContent" in args) updates.boardContent = asString(args.boardContent) ?? "";
+      if ("projectiveDialogue" in args) {
+        updates.projectiveDialogue = asString(args.projectiveDialogue) ?? "";
+      }
       if ("duration" in args) {
         const d = asNumberOrNull(args.duration);
         if (d === undefined && args.duration !== null) {
@@ -534,7 +577,12 @@ export function executeSequenceMcpTool(
         return { state, result: { ok: false, message: "index must be a non-negative integer." } };
       }
       const partial: Parameters<typeof insertRowWithData>[2] = {};
+      if ("activityTitle" in args) partial.activityTitle = asString(args.activityTitle) ?? "";
       if ("activity" in args) partial.activity = asString(args.activity) ?? "";
+      if ("boardContent" in args) partial.boardContent = asString(args.boardContent) ?? "";
+      if ("projectiveDialogue" in args) {
+        partial.projectiveDialogue = asString(args.projectiveDialogue) ?? "";
+      }
       if ("duration" in args) {
         const d = asNumberOrNull(args.duration);
         if (d === undefined && args.duration !== null) {
@@ -758,6 +806,7 @@ Guidelines:
 - When the teacher asks for review or feedback, use comment_row on specific activities rather than only chatting — comments appear as icons on those rows.
 - Keep comments short, actionable, and specific to that activity.
 - When asked to "solve" a comment, apply concrete sequence edits (update_row, insert_row, move_row, etc.), then clear_row_comment if the issue is resolved (or replace the comment if something remains).
+- activityTitle is a short name for the segment. activity is the description of what happens in class. boardContent is what should be written on the board. projectiveDialogue lists the elements of the projective dialogue: the questions, expected contributions, and how the exchange should bring out the learning.
 - Respect durations in minutes and HH:mm times. endTime is derived — never invent edits for it.
 - Do not delete every row; the sequence must keep at least one.
 - After making changes, briefly summarize what you did in plain language for the teacher.

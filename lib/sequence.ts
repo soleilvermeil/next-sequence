@@ -20,7 +20,10 @@ import {
 export function createRow(partial?: Partial<ActivityRow>): ActivityRow {
   const row: ActivityRow = {
     id: crypto.randomUUID(),
+    activityTitle: "",
     activity: "",
+    boardContent: "",
+    projectiveDialogue: "",
     duration: null,
     anticipatedDifficulties: "",
     supportStrategies: "",
@@ -35,6 +38,10 @@ export function createRow(partial?: Partial<ActivityRow>): ActivityRow {
   };
   return {
     ...row,
+    activityTitle: row.activityTitle ?? "",
+    activity: row.activity ?? "",
+    boardContent: row.boardContent ?? "",
+    projectiveDialogue: row.projectiveDialogue ?? "",
     activityType: parseActivityType(row.activityType),
     institutional: normalizeInstitutional(row.institutional),
   };
@@ -65,6 +72,9 @@ export function recomputeTimes(rows: ActivityRow[]): ActivityRow[] {
     previousEnd = endTime ?? previousEnd;
     return {
       ...row,
+      activityTitle: row.activityTitle ?? "",
+      boardContent: row.boardContent ?? "",
+      projectiveDialogue: row.projectiveDialogue ?? "",
       activityType: parseActivityType(row.activityType),
       institutional: normalizeInstitutional(row.institutional),
       startTime,
@@ -75,8 +85,14 @@ export function recomputeTimes(rows: ActivityRow[]): ActivityRow[] {
 
 export function fieldHasMeaningfulData(row: ActivityRow, key: FieldKey): boolean {
   switch (key) {
+    case "activityTitle":
+      return (row.activityTitle ?? "").trim().length > 0;
     case "activity":
       return row.activity.trim().length > 0;
+    case "boardContent":
+      return (row.boardContent ?? "").trim().length > 0;
+    case "projectiveDialogue":
+      return (row.projectiveDialogue ?? "").trim().length > 0;
     case "duration":
       return row.duration !== null && !Number.isNaN(row.duration);
     case "anticipatedDifficulties":
@@ -128,8 +144,14 @@ export function updateRowField(
     if (row.id !== rowId) return row;
 
     switch (key) {
+      case "activityTitle":
+        return { ...row, activityTitle: String(value ?? "") };
       case "activity":
         return { ...row, activity: String(value ?? "") };
+      case "boardContent":
+        return { ...row, boardContent: String(value ?? "") };
+      case "projectiveDialogue":
+        return { ...row, projectiveDialogue: String(value ?? "") };
       case "duration": {
         if (value === "" || value === null) return { ...row, duration: null };
         const n = typeof value === "number" ? value : Number(value);
@@ -239,8 +261,14 @@ export function insertRowWithData(
 
 export function getRowFieldValue(row: ActivityRow, key: FieldKey): string | number | null {
   switch (key) {
+    case "activityTitle":
+      return row.activityTitle ?? "";
     case "activity":
       return row.activity;
+    case "boardContent":
+      return row.boardContent ?? "";
+    case "projectiveDialogue":
+      return row.projectiveDialogue ?? "";
     case "duration":
       return row.duration;
     case "anticipatedDifficulties":

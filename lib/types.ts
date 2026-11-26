@@ -1,6 +1,9 @@
 /** Canonical field keys — rows store the full bag; configs only select visible columns. */
 export type FieldKey =
+  | "activityTitle"
   | "activity"
+  | "boardContent"
+  | "projectiveDialogue"
   | "duration"
   | "anticipatedDifficulties"
   | "supportStrategies"
@@ -25,7 +28,14 @@ export type CellValue = string | number | null;
 /** Full activity row — always holds every known field for config switching & future cols. */
 export interface ActivityRow {
   id: string;
+  /** Short name of the segment. */
+  activityTitle: string;
+  /** What happens during the activity. */
   activity: string;
+  /** What the teacher writes on the board. */
+  boardContent: string;
+  /** Anticipated elements of the projective dialogue. */
+  projectiveDialogue: string;
   duration: number | null;
   anticipatedDifficulties: string;
   supportStrategies: string;

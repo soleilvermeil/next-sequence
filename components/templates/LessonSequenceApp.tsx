@@ -268,6 +268,7 @@ export function LessonSequenceApp() {
   const askSolveComment = () => {
     if (!commentRow?.aiComment) return;
     const label =
+      (commentRow.activityTitle ?? "").trim() ||
       commentRow.activity.trim() ||
       `Activity ${commentIndex >= 0 ? commentIndex + 1 : ""}`.trim();
     const prompt = [

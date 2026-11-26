@@ -179,6 +179,11 @@ function TimelinePanel({
                 interactive ? "cursor-pointer" : "cursor-default",
               ].join(" ");
 
+              const titleText = (row.activityTitle ?? "").trim();
+              const descriptionText = row.activity.trim();
+              const headline =
+                titleText || descriptionText || t("common.untitledActivity");
+
               const body = (
                 <>
                   <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -207,8 +212,13 @@ function TimelinePanel({
                         : "text-sm text-slate-300 sm:text-base",
                     ].join(" ")}
                   >
-                    {row.activity.trim() || t("common.untitledActivity")}
+                    {headline}
                   </p>
+                  {isCurrent && titleText && descriptionText && (
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
+                      {descriptionText}
+                    </p>
+                  )}
                   {isCurrent &&
                     (row.anticipatedDifficulties || row.supportStrategies) && (
                       <div className="mt-2.5 grid gap-2 border-t border-white/10 pt-2.5 text-xs text-slate-300 sm:grid-cols-2 sm:text-sm">

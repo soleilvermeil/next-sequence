@@ -29,7 +29,7 @@ export const en = {
     importXlsx: "Import xlsx",
   },
   table: {
-    hint: "Sticky activity column and actions stay visible while scrolling. Drag the grip handle or use arrows to reorder. Start times chain from the previous end unless you set them manually.",
+    hint: "The first column and the actions stay visible while scrolling. Drag the grip handle or use arrows to reorder. Start times chain from the previous end unless you set them manually.",
     pendingHint:
       "Teal marks AI additions/edits; red strikethrough marks removals. Keep or undo from the assistant panel.",
     dragToReorder: "Drag to reorder",
@@ -39,6 +39,9 @@ export const en = {
     insertBelow: "Insert row below",
     deleteRow: "Delete row",
     describeActivity: "Describe the activity…",
+    activityTitlePlaceholder: "Activity title…",
+    boardContentPlaceholder: "What is written on the board…",
+    projectiveDialoguePlaceholder: "Elements of the projective dialogue…",
     usePreviousTime: "Use time from previous activity",
     startTime: "Start time",
     durationPlaceholder: "min",
@@ -47,7 +50,13 @@ export const en = {
     durationUnit: "(min)",
   },
   columns: {
-    activity: { label: "Activity", exportLabel: "Activity" },
+    activityTitle: { label: "Activity title", exportLabel: "Activity title" },
+    activity: { label: "Activity description", exportLabel: "Activity description" },
+    boardContent: { label: "Board content", exportLabel: "Board content" },
+    projectiveDialogue: {
+      label: "Elements of projective dialogue",
+      exportLabel: "Elements of projective dialogue",
+    },
     duration: { label: "Duration", exportLabel: "Duration", headerWithUnit: "Duration (min)" },
     anticipatedDifficulties: {
       label: "Anticipated difficulties",
@@ -80,7 +89,7 @@ export const en = {
   configs: {
     minimalistic: {
       label: "Minimalistic",
-      description: "Activity and duration only.",
+      description: "Activity title, description, and duration.",
     },
     simple: {
       label: "Simple",
@@ -254,7 +263,7 @@ export const fr: MessageCatalog = {
     importXlsx: "Importer xlsx",
   },
   table: {
-    hint: "La colonne Activité et les actions restent visibles en défilant. Faites glisser la poignée ou utilisez les flèches pour réordonner. Les heures de début s'enchaînent depuis la fin précédente sauf saisie manuelle.",
+    hint: "La première colonne et les actions restent visibles en défilant. Faites glisser la poignée ou utilisez les flèches pour réordonner. Les heures de début s'enchaînent depuis la fin précédente sauf saisie manuelle.",
     pendingHint:
       "Le teal marque les ajouts/modifications IA ; le rouge barré marque les suppressions. Conservez ou annulez depuis le panneau assistant.",
     dragToReorder: "Glisser pour réordonner",
@@ -264,6 +273,9 @@ export const fr: MessageCatalog = {
     insertBelow: "Insérer une ligne en dessous",
     deleteRow: "Supprimer la ligne",
     describeActivity: "Décrire l'activité…",
+    activityTitlePlaceholder: "Titre de l'activité…",
+    boardContentPlaceholder: "Ce qui est écrit au tableau…",
+    projectiveDialoguePlaceholder: "Éléments du dialogue projectif…",
     usePreviousTime: "Utiliser l'heure de l'activité précédente",
     startTime: "Heure de début",
     durationPlaceholder: "min",
@@ -272,7 +284,16 @@ export const fr: MessageCatalog = {
     durationUnit: "(min)",
   },
   columns: {
-    activity: { label: "Activité", exportLabel: "Activité" },
+    activityTitle: { label: "Titre de l'activité", exportLabel: "Titre de l'activité" },
+    activity: {
+      label: "Description de l'activité",
+      exportLabel: "Description de l'activité",
+    },
+    boardContent: { label: "Contenu au tableau", exportLabel: "Contenu au tableau" },
+    projectiveDialogue: {
+      label: "Éléments du dialogue projectif",
+      exportLabel: "Éléments du dialogue projectif",
+    },
     duration: { label: "Durée", exportLabel: "Durée", headerWithUnit: "Durée (min)" },
     anticipatedDifficulties: {
       label: "Difficultés anticipées",
@@ -305,7 +326,7 @@ export const fr: MessageCatalog = {
   configs: {
     minimalistic: {
       label: "Minimaliste",
-      description: "Activité et durée uniquement.",
+      description: "Titre, description de l'activité et durée.",
     },
     simple: {
       label: "Simple",

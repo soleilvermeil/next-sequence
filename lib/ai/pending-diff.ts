@@ -27,7 +27,10 @@ export interface PendingDisplayRow {
 }
 
 const COMPARE_FIELDS: FieldKey[] = [
+  "activityTitle",
   "activity",
+  "boardContent",
+  "projectiveDialogue",
   "duration",
   "anticipatedDifficulties",
   "supportStrategies",

@@ -64,8 +64,14 @@ function markChainedStartTimes(rows: ActivityRow[]): ActivityRow[] {
 
 function applyImportValue(row: ActivityRow, key: FieldKey, raw: unknown): ActivityRow {
   switch (key) {
+    case "activityTitle":
+      return { ...row, activityTitle: cellToString(raw) };
     case "activity":
       return { ...row, activity: cellToString(raw) };
+    case "boardContent":
+      return { ...row, boardContent: cellToString(raw) };
+    case "projectiveDialogue":
+      return { ...row, projectiveDialogue: cellToString(raw) };
     case "duration":
       return { ...row, duration: parseDuration(raw) };
     case "anticipatedDifficulties":

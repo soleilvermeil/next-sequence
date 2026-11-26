@@ -8,10 +8,34 @@ import { SUPPORTED_LOCALES } from "@/lib/i18n/locale";
  * these English strings remain as fallbacks / defaults.
  */
 export const COLUMN_REGISTRY: Record<FieldKey, ColumnDef> = {
+  activityTitle: {
+    key: "activityTitle",
+    label: "Activity title",
+    exportLabel: "Activity title",
+    kind: "text",
+    minWidth: 160,
+    compact: true,
+  },
   activity: {
     key: "activity",
-    label: "Activity",
-    exportLabel: "Activity",
+    label: "Activity description",
+    exportLabel: "Activity description",
+    kind: "textarea",
+    minWidth: 220,
+    compact: true,
+  },
+  boardContent: {
+    key: "boardContent",
+    label: "Board content",
+    exportLabel: "Board content",
+    kind: "textarea",
+    minWidth: 180,
+    compact: true,
+  },
+  projectiveDialogue: {
+    key: "projectiveDialogue",
+    label: "Elements of projective dialogue",
+    exportLabel: "Elements of projective dialogue",
     kind: "textarea",
     minWidth: 220,
     compact: true,
@@ -144,5 +168,12 @@ export function fieldKeyFromExportLabel(header: string): FieldKey | null {
     if (col.exportLabel.toLowerCase() === normalized) return col.key;
     if (col.label.toLowerCase() === normalized) return col.key;
   }
-  return null;
+
+  // Headers from files exported before "Activity" was renamed.
+  const legacy: Record<string, FieldKey> = {
+    activity: "activity",
+    activité: "activity",
+    activite: "activity",
+  };
+  return legacy[normalized] ?? null;
 }

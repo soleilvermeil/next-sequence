@@ -154,6 +154,7 @@ export function buildTimelineCanvas(
 
       if (widthPx > 36) {
         const label =
+          (row.activityTitle ?? "").trim() ||
           row.activity.trim() ||
           t("common.activityN", { n: index + 1 });
         ctx.fillStyle = timelineLabelColor(pattern);
@@ -235,7 +236,9 @@ export function buildTimelineCanvas(
     ctx.strokeRect(marginX, y - 11, sw, sh);
 
     const name =
-      row.activity.trim() || t("common.activityN", { n: index + 1 });
+      (row.activityTitle ?? "").trim() ||
+      row.activity.trim() ||
+      t("common.activityN", { n: index + 1 });
     const typeLabel = row.activityType
       ? activityTypeLabel(row.activityType, locale)
       : t("timeline.unsetType");

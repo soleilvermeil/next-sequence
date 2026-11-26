@@ -13,8 +13,8 @@ export const TABLE_CONFIGS: Record<ConfigId, TableConfig> = {
   minimalistic: {
     id: "minimalistic",
     label: "Minimalistic",
-    description: "Activity and duration only.",
-    columns: ["activity", "duration"],
+    description: "Activity title, description, and duration.",
+    columns: ["activityTitle", "activity", "duration"],
     hasTiming: false,
   },
   simple: {
@@ -34,7 +34,10 @@ export const TABLE_CONFIGS: Record<ConfigId, TableConfig> = {
     label: "Detailed",
     description: "Full plan with activity types and timed schedule.",
     columns: [
+      "activityTitle",
       "activity",
+      "boardContent",
+      "projectiveDialogue",
       "activityType",
       "duration",
       "startTime",
@@ -50,7 +53,10 @@ export const TABLE_CONFIGS: Record<ConfigId, TableConfig> = {
     description:
       "Full lesson plan, plus five optional theoretical lenses on each segment.",
     columns: [
+      "activityTitle",
       "activity",
+      "boardContent",
+      "projectiveDialogue",
       "duration",
       "variation",
       "semiotic",

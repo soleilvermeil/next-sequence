@@ -275,7 +275,10 @@ export function institutionalAppendix(rows: ActivityRow[], t: Translate): Append
     ];
 
     if (lines.length === 0) return;
-    const activity = row.activity.trim() || t("common.untitledActivity");
+    const activity =
+      (row.activityTitle ?? "").trim() ||
+      row.activity.trim() ||
+      t("common.untitledActivity");
     blocks.push({
       title: `${index + 1}. ${activity}`,
       lines,

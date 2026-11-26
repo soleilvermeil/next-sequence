@@ -55,7 +55,10 @@ export async function runSequenceChat(
     rows: sequence.rows.map((r, i) => ({
       index: i,
       id: r.id,
+      activityTitle: r.activityTitle ?? "",
       activity: r.activity,
+      boardContent: r.boardContent ?? "",
+      projectiveDialogue: r.projectiveDialogue ?? "",
       duration: r.duration,
       anticipatedDifficulties: r.anticipatedDifficulties,
       supportStrategies: r.supportStrategies,

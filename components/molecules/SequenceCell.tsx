@@ -66,6 +66,17 @@ export function SequenceCell({
       ? addedControl
       : "";
 
+  const placeholder =
+    column.key === "activityTitle"
+      ? t("table.activityTitlePlaceholder")
+      : column.key === "activity"
+        ? t("table.describeActivity")
+        : column.key === "boardContent"
+          ? t("table.boardContentPlaceholder")
+          : column.key === "projectiveDialogue"
+            ? t("table.projectiveDialoguePlaceholder")
+            : undefined;
+
   if (column.key === "endTime" || column.kind === "computed") {
     return (
       <div>
@@ -168,9 +179,7 @@ export function SequenceCell({
           value={typeof value === "string" ? value : ""}
           onChange={(e) => onChange(column.key, e.target.value)}
           aria-label={column.label}
-          placeholder={
-            column.key === "activity" ? t("table.describeActivity") : undefined
-          }
+          placeholder={placeholder}
         />
       </div>
     );
@@ -184,6 +193,7 @@ export function SequenceCell({
         value={typeof value === "string" ? value : ""}
         onChange={(e) => onChange(column.key, e.target.value)}
         aria-label={column.label}
+        placeholder={placeholder}
         className={controlTone}
       />
     </div>
