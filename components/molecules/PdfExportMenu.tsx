@@ -62,10 +62,13 @@ export function PdfExportMenu({
   const presetId = useId();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [orientation, setOrientation] = useState<PdfPageOrientation>("portrait");
-  const [selected, setSelected] = useState<Set<FieldKey>>(new Set());
+  const [orientation, setOrientation] = useState<PdfPageOrientation>(() =>
+    viewColumns(configId).length >= 5 ? "landscape" : "portrait",
+  );
+  const [selected, setSelected] = useState<Set<FieldKey>>(
+    () => new Set(viewColumns(configId)),
+  );
 
-  const previousConfigId = useRef(configId);
   const preset = presetMatching(selected);
   const presetOptions = useMemo(
     () => [
@@ -83,14 +86,7 @@ export function PdfExportMenu({
     rootRef.current?.querySelector("button")?.focus();
   }, []);
 
-  const applyView = useCallback((id: ConfigId) => {
-    const columns = viewColumns(id);
-    setOrientation(columns.length >= 5 ? "landscape" : "portrait");
-    setSelected(new Set(columns));
-  }, []);
-
   const openMenu = () => {
-    applyView(configId);
     setOpen(true);
   };
 
@@ -98,12 +94,6 @@ export function PdfExportMenu({
     if (!open) return;
     panelRef.current?.focus();
   }, [open]);
-
-  useEffect(() => {
-    if (previousConfigId.current === configId) return;
-    previousConfigId.current = configId;
-    applyView(configId);
-  }, [configId, applyView]);
 
   useEffect(() => {
     if (!open) return;
