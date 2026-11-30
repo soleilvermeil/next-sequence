@@ -10,11 +10,12 @@ import {
   DownloadIcon,
   UploadIcon,
   PlayIcon,
-  PdfIcon,
   SparklesIcon,
   TimelineIcon,
 } from "@/components/atoms/icons";
+import { PdfExportMenu } from "@/components/molecules/PdfExportMenu";
 import { listLocalizedConfigs } from "@/lib/i18n";
+import type { PdfExportOptions } from "@/lib/pdf";
 import type { ConfigId } from "@/lib/types";
 
 export function SequenceToolbar({
@@ -40,7 +41,7 @@ export function SequenceToolbar({
   onPlay: () => void;
   onOpenAi: () => void;
   onExport: () => void;
-  onExportPdf: () => void;
+  onExportPdf: (options: PdfExportOptions) => Promise<void>;
   onExportTimeline: () => void;
   onImportFile: (file: File) => void;
 }) {
@@ -51,7 +52,7 @@ export function SequenceToolbar({
   );
 
   return (
-    <div className="border-b border-slate-200 bg-white/80 px-4 py-4 backdrop-blur sm:px-6 lg:px-8">
+    <div className="relative z-30 border-b border-slate-200 bg-white/80 px-4 py-4 backdrop-blur sm:px-6 lg:px-8">
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0 flex-1 space-y-1">
@@ -95,10 +96,7 @@ export function SequenceToolbar({
             <DownloadIcon className="h-3.5 w-3.5" />
             {t("toolbar.exportXlsx")}
           </Button>
-          <Button variant="outline" onClick={onExportPdf}>
-            <PdfIcon className="h-3.5 w-3.5" />
-            {t("toolbar.exportPdf")}
-          </Button>
+          <PdfExportMenu configId={configId} onExport={onExportPdf} />
           <Button variant="outline" onClick={onExportTimeline}>
             <TimelineIcon className="h-3.5 w-3.5" />
             {t("toolbar.exportTimeline")}

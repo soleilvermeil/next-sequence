@@ -310,10 +310,13 @@ export function LessonSequenceApp() {
         onPlay={() => setPlayOpen(true)}
         onOpenAi={() => setAiOpen(true)}
         onExport={() => exportSequenceToXlsx(effective, locale)}
-        onExportPdf={() => {
-          void exportSequenceToPdf(effective, locale).catch(() => {
+        onExportPdf={async (options) => {
+          try {
+            await exportSequenceToPdf(effective, locale, options);
+          } catch {
             showToast(t("pdf.exportFailed"));
-          });
+            throw new Error("pdf export failed");
+          }
         }}
         onExportTimeline={() => {
           try {

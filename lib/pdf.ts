@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
-import type { SequenceState } from "./types";
-import { getConfig, visibleConfigId } from "./configs";
+import type { FieldKey, SequenceState } from "./types";
+import { visibleConfigId } from "./configs";
 import { INSTITUTIONAL_FEATURES_ENABLED } from "./features";
 import { getRowFieldValue, totalDurationMinutes } from "./sequence";
 import { formatDurationShort } from "./time";
@@ -87,26 +87,36 @@ function cellDisplay(
   return String(value);
 }
 
+export type PdfPageOrientation = "portrait" | "landscape";
+
+export interface PdfExportOptions {
+  orientation: PdfPageOrientation;
+  /** Column keys to include. The PDF uses this order. */
+  columns: FieldKey[];
+}
+
 /**
- * Export the visible configuration as a multi-page PDF.
+ * Export the chosen columns as a multi-page PDF.
  * Headers repeat on every page; rows are kept intact when they fit.
  */
 export async function exportSequenceToPdf(
   state: SequenceState,
   locale: AppLocale = getActiveLocale(),
+  options: PdfExportOptions,
 ): Promise<void> {
-  const fonts = await loadPdfFontFiles();
   const t = tFor(locale);
   const shownConfigId = visibleConfigId(state.configId);
-  const config = getConfig(shownConfigId);
-  const columns = config.columns
+  const columns = options.columns
     .filter((key) => !isFrameworkKey(key))
     .map((key) => localizeColumn(key, locale));
+  if (columns.length === 0) return;
+
+  const fonts = await loadPdfFontFiles();
   const wide = columns.length >= 5;
   const emDash = t("common.emDash");
 
   const doc = new jsPDF({
-    orientation: wide ? "landscape" : "portrait",
+    orientation: options.orientation,
     unit: "mm",
     format: "a4",
   });
