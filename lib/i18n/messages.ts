@@ -216,6 +216,7 @@ export const en = {
     page: "Page {{page}}",
     pageOf: "Page {{page}} of {{total}}",
     sheetName: "Sequence",
+    exportFailed: "Could not export the PDF.",
   },
   timeline: {
     subtitle: "{{count}} activities · {{duration}}",
@@ -453,6 +454,7 @@ export const fr: MessageCatalog = {
     page: "Page {{page}}",
     pageOf: "Page {{page}} sur {{total}}",
     sheetName: "Séquence",
+    exportFailed: "Impossible d'exporter le PDF.",
   },
   timeline: {
     subtitle: "{{count}} activités · {{duration}}",

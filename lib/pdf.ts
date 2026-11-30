@@ -17,6 +17,59 @@ import type { NamedActivityType } from "./activity-types";
 import { isFrameworkKey } from "./institutional";
 import { institutionalAppendix } from "./institutional-format";
 
+/** Standard PDF fonts cannot encode Greek, arrows, or other symbols, so text uses DejaVu Sans. */
+const PDF_FONT = "DejaVuSans";
+
+type PdfFontFiles = {
+  regular: string;
+  bold: string;
+};
+
+let pdfFontFiles: Promise<PdfFontFiles> | null = null;
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function loadPdfFontFiles(): Promise<PdfFontFiles> {
+  if (!pdfFontFiles) {
+    pdfFontFiles = Promise.all([
+      fetch("/fonts/DejaVuSans.ttf"),
+      fetch("/fonts/DejaVuSans-Bold.ttf"),
+    ])
+      .then(async ([regularRes, boldRes]) => {
+        if (!regularRes.ok || !boldRes.ok) {
+          throw new Error("Missing PDF font");
+        }
+        const [regularBuf, boldBuf] = await Promise.all([
+          regularRes.arrayBuffer(),
+          boldRes.arrayBuffer(),
+        ]);
+        return {
+          regular: bytesToBase64(new Uint8Array(regularBuf)),
+          bold: bytesToBase64(new Uint8Array(boldBuf)),
+        };
+      })
+      .catch((err: unknown) => {
+        pdfFontFiles = null;
+        throw err;
+      });
+  }
+  return pdfFontFiles;
+}
+
+function registerPdfFonts(doc: jsPDF, files: PdfFontFiles): void {
+  doc.addFileToVFS("DejaVuSans.ttf", files.regular);
+  doc.addFont("DejaVuSans.ttf", PDF_FONT, "normal");
+  doc.addFileToVFS("DejaVuSans-Bold.ttf", files.bold);
+  doc.addFont("DejaVuSans-Bold.ttf", PDF_FONT, "bold");
+}
+
 function safeFilename(title: string): string {
   return title.replace(/[^\w\s-]/g, "").trim() || "lesson-sequence";
 }
@@ -38,10 +91,11 @@ function cellDisplay(
  * Export the visible configuration as a multi-page PDF.
  * Headers repeat on every page; rows are kept intact when they fit.
  */
-export function exportSequenceToPdf(
+export async function exportSequenceToPdf(
   state: SequenceState,
   locale: AppLocale = getActiveLocale(),
-): void {
+): Promise<void> {
+  const fonts = await loadPdfFontFiles();
   const t = tFor(locale);
   const shownConfigId = visibleConfigId(state.configId);
   const config = getConfig(shownConfigId);
@@ -56,6 +110,7 @@ export function exportSequenceToPdf(
     unit: "mm",
     format: "a4",
   });
+  registerPdfFonts(doc, fonts);
 
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -66,12 +121,12 @@ export function exportSequenceToPdf(
   const count = state.rows.length;
   const suffix = t(count === 1 ? "pdf.activitySuffix_one" : "pdf.activitySuffix_other");
 
-  doc.setFont("helvetica", "bold");
+  doc.setFont(PDF_FONT, "bold");
   doc.setFontSize(14);
   doc.setTextColor(15, 23, 42);
   doc.text(title, marginX, 16);
 
-  doc.setFont("helvetica", "normal");
+  doc.setFont(PDF_FONT, "normal");
   doc.setFontSize(9);
   doc.setTextColor(100, 116, 139);
   doc.text(
@@ -149,7 +204,7 @@ export function exportSequenceToPdf(
     rowPageBreak: "avoid",
     tableWidth: usableWidth,
     styles: {
-      font: "helvetica",
+      font: PDF_FONT,
       fontSize: wide ? 8 : 9,
       cellPadding: { top: 2.2, right: 2, bottom: 2.2, left: 2 },
       valign: "top",
@@ -162,6 +217,7 @@ export function exportSequenceToPdf(
     headStyles: {
       fillColor: [241, 245, 249],
       textColor: [71, 85, 105],
+      font: PDF_FONT,
       fontStyle: "bold",
       fontSize: wide ? 7.5 : 8,
       valign: "middle",
@@ -172,7 +228,7 @@ export function exportSequenceToPdf(
     columnStyles,
     didDrawPage: (data) => {
       const page = data.pageNumber;
-      doc.setFont("helvetica", "normal");
+      doc.setFont(PDF_FONT, "normal");
       doc.setFontSize(8);
       doc.setTextColor(148, 163, 184);
       doc.text(t("brand.name"), marginX, pageHeight - 8);
@@ -181,11 +237,11 @@ export function exportSequenceToPdf(
       });
 
       if (page > 1) {
-        doc.setFont("helvetica", "bold");
+        doc.setFont(PDF_FONT, "bold");
         doc.setFontSize(10);
         doc.setTextColor(15, 23, 42);
         doc.text(title, marginX, 14);
-        doc.setFont("helvetica", "normal");
+        doc.setFont(PDF_FONT, "normal");
         doc.setFontSize(8);
         doc.setTextColor(100, 116, 139);
         doc.text(t("pdf.continued", { config: cfgLabel }), marginX, 19);
@@ -216,7 +272,7 @@ export function exportSequenceToPdf(
       color: [number, number, number],
       indent: number,
     ) => {
-      doc.setFont("helvetica", font);
+      doc.setFont(PDF_FONT, font);
       doc.setFontSize(size);
       doc.setTextColor(...color);
       const wrapped = doc.splitTextToSize(text, Math.max(20, maxWidth - indent)) as string[];
@@ -250,7 +306,7 @@ export function exportSequenceToPdf(
     doc.setPage(i);
     doc.setFillColor(255, 255, 255);
     doc.rect(pageWidth - marginX - 32, pageHeight - 11, 32, 5, "F");
-    doc.setFont("helvetica", "normal");
+    doc.setFont(PDF_FONT, "normal");
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184);
     doc.text(t("brand.name"), marginX, pageHeight - 8);
