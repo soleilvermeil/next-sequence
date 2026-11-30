@@ -25,6 +25,14 @@ import type { InstitutionalAnalysis } from "./institutional";
 
 export type CellValue = string | number | null;
 
+/** Markdown file attached to one activity. The editor shows the source as plain text. */
+export interface RowDocument {
+  id: string;
+  title: string;
+  /** Markdown source. */
+  content: string;
+}
+
 /** Full activity row — always holds every known field for config switching & future cols. */
 export interface ActivityRow {
   id: string;
@@ -55,6 +63,10 @@ export interface ActivityRow {
    * Empty modules are valid.
    */
   institutional?: InstitutionalAnalysis;
+  /**
+   * Markdown documents on this activity. Missing on legacy rows; normalize before use.
+   */
+  documents?: RowDocument[];
 }
 
 /** Client-visible chat turns (tool loops stay on the server). */

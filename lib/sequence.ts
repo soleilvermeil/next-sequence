@@ -9,6 +9,7 @@ import { parseActivityType } from "./activity-types";
 import { getConfig } from "./configs";
 import { getColumn } from "./columns";
 import { addMinutesToTime } from "./time";
+import { normalizeDocuments } from "./documents";
 import {
   emptyInstitutional,
   isFrameworkEmpty,
@@ -34,6 +35,7 @@ export function createRow(partial?: Partial<ActivityRow>): ActivityRow {
     aiComment: null,
     extras: {},
     institutional: emptyInstitutional(),
+    documents: [],
     ...partial,
   };
   return {
@@ -44,6 +46,7 @@ export function createRow(partial?: Partial<ActivityRow>): ActivityRow {
     projectiveDialogue: row.projectiveDialogue ?? "",
     activityType: parseActivityType(row.activityType),
     institutional: normalizeInstitutional(row.institutional),
+    documents: normalizeDocuments(row.documents),
   };
 }
 
@@ -77,6 +80,7 @@ export function recomputeTimes(rows: ActivityRow[]): ActivityRow[] {
       projectiveDialogue: row.projectiveDialogue ?? "",
       activityType: parseActivityType(row.activityType),
       institutional: normalizeInstitutional(row.institutional),
+      documents: normalizeDocuments(row.documents),
       startTime,
       endTime,
     };

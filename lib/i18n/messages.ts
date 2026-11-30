@@ -34,6 +34,8 @@ export const en = {
       "Teal marks AI additions/edits; red strikethrough marks removals. Keep or undo from the assistant panel.",
     dragToReorder: "Drag to reorder",
     viewAiComment: "View AI comment",
+    documents: "Documents",
+    addDocument: "Add document",
     moveUp: "Move up",
     moveDown: "Move down",
     insertBelow: "Insert row below",
@@ -128,6 +130,8 @@ export const en = {
     ignoredColumns: "Ignored unmatched columns: {{columns}}.",
     institutionalOrphans:
       "Skipped institutional rows whose segment number is not in the sequence: {{segments}}.",
+    documentOrphans:
+      "Skipped documents whose segment number is not in the sequence: {{segments}}.",
   },
   configSwitch: {
     title: "Switch table configuration?",
@@ -182,7 +186,7 @@ export const en = {
     expand: "Make chat larger",
     collapse: "Make chat smaller",
     empty:
-      "Ask for a review, timing tweaks, or new activities. I can comment on specific rows and update the table with tools.",
+      "Ask for a review, timing tweaks, or new activities. I can comment on specific rows, attach documents, and update the table.",
     working: "Working…",
     dismiss: "Dismiss",
     legalBannerTitle: "Privacy notice for teachers",
@@ -207,6 +211,17 @@ export const en = {
     title: "AI comment",
     delete: "Delete comment",
     askSolve: "Ask AI to solve",
+  },
+  documents: {
+    editorTitle: "Document",
+    titleLabel: "Title",
+    titlePlaceholder: "Document title",
+    contentLabel: "Content",
+    contentPlaceholder: "Write markdown…",
+    plainText: "Markdown is shown as plain text for now.",
+    delete: "Delete document",
+    untitled: "Untitled",
+    close: "Close",
   },
   pdf: {
     meta: "{{config}} · {{count}} activit{{suffix}} · {{duration}}",
@@ -277,6 +292,8 @@ export const fr: MessageCatalog = {
       "Le teal marque les ajouts/modifications IA ; le rouge barré marque les suppressions. Conservez ou annulez depuis le panneau assistant.",
     dragToReorder: "Glisser pour réordonner",
     viewAiComment: "Voir le commentaire IA",
+    documents: "Documents",
+    addDocument: "Ajouter un document",
     moveUp: "Monter",
     moveDown: "Descendre",
     insertBelow: "Insérer une ligne en dessous",
@@ -374,6 +391,8 @@ export const fr: MessageCatalog = {
     ignoredColumns: "Colonnes ignorées : {{columns}}.",
     institutionalOrphans:
       "Lignes institutionnelles ignorées : le numéro de segment n'existe pas dans la séquence ({{segments}}).",
+    documentOrphans:
+      "Documents ignorés : le numéro de segment n'existe pas dans la séquence ({{segments}}).",
   },
   configSwitch: {
     title: "Changer de configuration du tableau ?",
@@ -428,7 +447,7 @@ export const fr: MessageCatalog = {
     expand: "Agrandir le chat",
     collapse: "Réduire le chat",
     empty:
-      "Demandez une relecture, des ajustements de timing ou de nouvelles activités. Je peux commenter des lignes et mettre à jour le tableau.",
+      "Demandez une relecture, des ajustements de timing ou de nouvelles activités. Je peux commenter des lignes, joindre des documents et mettre à jour le tableau.",
     working: "Réflexion…",
     dismiss: "Fermer",
     legalBannerTitle: "Avis de confidentialité pour les enseignants",
@@ -453,6 +472,17 @@ export const fr: MessageCatalog = {
     title: "Commentaire IA",
     delete: "Supprimer le commentaire",
     askSolve: "Demander à l'IA de résoudre",
+  },
+  documents: {
+    editorTitle: "Document",
+    titleLabel: "Titre",
+    titlePlaceholder: "Titre du document",
+    contentLabel: "Contenu",
+    contentPlaceholder: "Écrire en markdown…",
+    plainText: "Le markdown s'affiche pour l'instant en texte brut.",
+    delete: "Supprimer le document",
+    untitled: "Sans titre",
+    close: "Fermer",
   },
   pdf: {
     meta: "{{config}} · {{count}} activité{{suffix}} · {{duration}}",

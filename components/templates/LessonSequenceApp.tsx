@@ -10,6 +10,7 @@ import { PlayMode, createInitialPlayState } from "@/components/organisms/PlayMod
 import { AiAssistantPanel } from "@/components/organisms/AiAssistantPanel";
 import { ConfigSwitchModal } from "@/components/molecules/ConfigSwitchModal";
 import { PlayStartModal } from "@/components/molecules/PlayStartModal";
+import { DocumentModal } from "@/components/molecules/DocumentModal";
 import { RowCommentModal } from "@/components/molecules/RowCommentModal";
 import { LanguageSwitch } from "@/components/molecules/LanguageSwitch";
 import { Badge } from "@/components/atoms/Badge";
@@ -20,6 +21,11 @@ import {
   configLabel,
   localizeColumns,
 } from "@/lib/i18n";
+import {
+  addRowDocument,
+  deleteRowDocument,
+  updateRowDocument,
+} from "@/lib/documents";
 import {
   analyzeConfigSwitch,
   clearManualStart,
@@ -77,6 +83,12 @@ export function LessonSequenceApp() {
   const [chatBusy, setChatBusy] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
   const [commentRowId, setCommentRowId] = useState<string | null>(null);
+  const [documentEditor, setDocumentEditor] = useState<{
+    rowId: string;
+    documentId: string;
+    /** Drop the document on close when the teacher never typed anything. */
+    discardIfEmpty: boolean;
+  } | null>(null);
 
   const effective = pending ?? accepted;
   const hasPending = pending !== null;
@@ -99,6 +111,16 @@ export function LessonSequenceApp() {
   const commentIndex = commentRow
     ? effective.rows.findIndex((r) => r.id === commentRow.id)
     : -1;
+
+  const documentRow = documentEditor
+    ? effective.rows.find((row) => row.id === documentEditor.rowId)
+    : undefined;
+  const documentIndex = documentRow
+    ? effective.rows.findIndex((row) => row.id === documentRow.id)
+    : -1;
+  const editingDocument = documentRow?.documents?.find(
+    (document) => document.id === documentEditor?.documentId,
+  );
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -281,6 +303,57 @@ export function LessonSequenceApp() {
     void sendChat(prompt);
   };
 
+  const openNewDocument = (rowId: string) => {
+    const documentId = crypto.randomUUID();
+    updateLive((sequence) => ({
+      ...sequence,
+      rows: addRowDocument(sequence.rows, rowId, {
+        id: documentId,
+        title: "",
+        content: "",
+      }),
+    }));
+    setDocumentEditor({ rowId, documentId, discardIfEmpty: true });
+  };
+
+  const changeEditingDocument = (patch: { title?: string; content?: string }) => {
+    if (!documentEditor || !editingDocument) return;
+    const { rowId, documentId } = documentEditor;
+    const nextTitle = patch.title ?? editingDocument.title;
+    const nextContent = patch.content ?? editingDocument.content;
+    if (documentEditor.discardIfEmpty && (nextTitle.trim() || nextContent.trim())) {
+      setDocumentEditor({ ...documentEditor, discardIfEmpty: false });
+    }
+    updateLive((sequence) => ({
+      ...sequence,
+      rows: updateRowDocument(sequence.rows, rowId, documentId, patch),
+    }));
+  };
+
+  const closeDocumentEditor = () => {
+    const current = documentEditor;
+    setDocumentEditor(null);
+    if (!current?.discardIfEmpty) return;
+    const row = effective.rows.find((item) => item.id === current.rowId);
+    const document = row?.documents?.find((item) => item.id === current.documentId);
+    if (document && !document.title.trim() && !document.content.trim()) {
+      updateLive((sequence) => ({
+        ...sequence,
+        rows: deleteRowDocument(sequence.rows, current.rowId, current.documentId),
+      }));
+    }
+  };
+
+  const deleteEditingDocument = () => {
+    if (!documentEditor) return;
+    const { rowId, documentId } = documentEditor;
+    setDocumentEditor(null);
+    updateLive((sequence) => ({
+      ...sequence,
+      rows: deleteRowDocument(sequence.rows, rowId, documentId),
+    }));
+  };
+
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="border-b border-slate-200 bg-[linear-gradient(180deg,#f8fafb_0%,#f1f5f7_100%)] px-4 py-5 sm:px-6 lg:px-8">
@@ -377,6 +450,10 @@ export function LessonSequenceApp() {
               }))
             }
             onOpenComment={(rowId) => setCommentRowId(rowId)}
+            onOpenDocument={(rowId, documentId) =>
+              setDocumentEditor({ rowId, documentId, discardIfEmpty: false })
+            }
+            onAddDocument={openNewDocument}
             onChangeInstitutional={(rowId, institutional) =>
               updateLive((s) => ({
                 ...s,
@@ -422,6 +499,25 @@ export function LessonSequenceApp() {
           setCommentRowId(null);
         }}
         onAskSolve={askSolveComment}
+      />
+
+      <DocumentModal
+        open={Boolean(editingDocument)}
+        rowLabel={
+          documentRow
+            ? `${t("common.row")} ${documentIndex + 1}${
+                (documentRow.activityTitle ?? "").trim() || documentRow.activity.trim()
+                  ? ` — ${(documentRow.activityTitle ?? "").trim() || documentRow.activity.trim()}`
+                  : ""
+              }`
+            : t("common.row")
+        }
+        title={editingDocument?.title ?? ""}
+        content={editingDocument?.content ?? ""}
+        onTitleChange={(title) => changeEditingDocument({ title })}
+        onContentChange={(content) => changeEditingDocument({ content })}
+        onClose={closeDocumentEditor}
+        onDelete={deleteEditingDocument}
       />
 
       <AiAssistantPanel

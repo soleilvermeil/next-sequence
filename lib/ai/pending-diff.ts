@@ -1,4 +1,5 @@
 import type { ActivityRow, FieldKey, SequenceState } from "@/lib/types";
+import { documentsEqual } from "@/lib/documents";
 import { getRowFieldValue } from "@/lib/sequence";
 import {
   frameworkFingerprint,
@@ -55,6 +56,7 @@ export function rowsContentEqual(a: ActivityRow, b: ActivityRow): boolean {
   if (a.id !== b.id) return false;
   if (Boolean(a.aiComment?.trim()) !== Boolean(b.aiComment?.trim())) return false;
   if ((a.aiComment ?? "").trim() !== (b.aiComment ?? "").trim()) return false;
+  if (!documentsEqual(a.documents, b.documents)) return false;
   if (a.startTimeManual !== b.startTimeManual) return false;
   for (const key of COMPARE_FIELDS) {
     if (!fieldValuesEqual(getRowFieldValue(a, key), getRowFieldValue(b, key))) {

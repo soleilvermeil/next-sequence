@@ -35,6 +35,13 @@ import {
 } from "@/lib/institutional";
 import { applyInstitutionalEdit } from "@/lib/institutional-edit";
 import { parseClarificationForm } from "@/lib/clarification";
+import {
+  addRowDocument,
+  deleteRowDocument,
+  findRowDocument,
+  normalizeDocuments,
+  updateRowDocument,
+} from "@/lib/documents";
 
 const FIELD_KEYS: FieldKey[] = [
   "activityTitle",
@@ -331,6 +338,47 @@ export const SEQUENCE_MCP_TOOLS: FunctionTool[] = [
     required: ["rowId"],
     additionalProperties: false,
   }),
+  fn(
+    "create_document",
+    "Attach a new markdown document to a row (a text to read, a worksheet, instructions, or a correction). The teacher edits the source as plain text. Write content in markdown.",
+    {
+      type: "object",
+      properties: {
+        rowId: { type: "string" },
+        title: { type: "string", description: "Short document name shown on the row" },
+        content: {
+          type: "string",
+          description: "Markdown source of the document",
+        },
+      },
+      required: ["rowId", "title", "content"],
+      additionalProperties: false,
+    },
+  ),
+  fn(
+    "update_document",
+    "Revise a document on a row. Omit title or content to leave that part unchanged.",
+    {
+      type: "object",
+      properties: {
+        rowId: { type: "string" },
+        documentId: { type: "string" },
+        title: { type: "string" },
+        content: { type: "string", description: "Replacement markdown source" },
+      },
+      required: ["rowId", "documentId"],
+      additionalProperties: false,
+    },
+  ),
+  fn("delete_document", "Remove a document from a row.", {
+    type: "object",
+    properties: {
+      rowId: { type: "string" },
+      documentId: { type: "string" },
+    },
+    required: ["rowId", "documentId"],
+    additionalProperties: false,
+  }),
   // update_institutional is omitted while INSTITUTIONAL_FEATURES_ENABLED is false.
   ...(INSTITUTIONAL_FEATURES_ENABLED
     ? [
@@ -418,6 +466,11 @@ function serializeSequence(state: SequenceState) {
       endTime: row.endTime,
       startTimeManual: row.startTimeManual,
       aiComment: row.aiComment,
+      documents: normalizeDocuments(row.documents).map((document) => ({
+        id: document.id,
+        title: document.title,
+        content: document.content,
+      })),
       ...(INSTITUTIONAL_FEATURES_ENABLED
         ? { institutional: institutionalForAi(row.institutional) }
         : {}),
@@ -732,6 +785,88 @@ export function executeSequenceMcpTool(
       };
     }
 
+    case "create_document": {
+      const rowId = asString(args.rowId);
+      const title = asString(args.title)?.trim() ?? "";
+      const content = asString(args.content) ?? "";
+      if (!rowId || !findRow(state, rowId)) {
+        return { state, result: { ok: false, message: "Unknown rowId." } };
+      }
+      if (!title) {
+        return { state, result: { ok: false, message: "title is required." } };
+      }
+      const id = crypto.randomUUID();
+      return {
+        state: {
+          ...state,
+          rows: addRowDocument(state.rows, rowId, { id, title, content }),
+        },
+        result: {
+          ok: true,
+          message: `Created document “${title}” on row ${rowId}.`,
+          data: { id, title },
+        },
+      };
+    }
+
+    case "update_document": {
+      const rowId = asString(args.rowId);
+      const documentId = asString(args.documentId);
+      const row = rowId ? findRow(state, rowId) : undefined;
+      if (!rowId || !row) {
+        return { state, result: { ok: false, message: "Unknown rowId." } };
+      }
+      if (!documentId || !findRowDocument(row, documentId)) {
+        return { state, result: { ok: false, message: "Unknown documentId." } };
+      }
+      if (!("title" in args) && !("content" in args)) {
+        return {
+          state,
+          result: { ok: false, message: "Provide title or content to update." },
+        };
+      }
+      const patch: { title?: string; content?: string } = {};
+      if ("title" in args) {
+        const title = asString(args.title)?.trim() ?? "";
+        if (!title) {
+          return { state, result: { ok: false, message: "title cannot be empty." } };
+        }
+        patch.title = title;
+      }
+      if ("content" in args) {
+        if (typeof args.content !== "string") {
+          return { state, result: { ok: false, message: "Invalid content." } };
+        }
+        patch.content = args.content;
+      }
+      return {
+        state: {
+          ...state,
+          rows: updateRowDocument(state.rows, rowId, documentId, patch),
+        },
+        result: { ok: true, message: `Updated document ${documentId}.` },
+      };
+    }
+
+    case "delete_document": {
+      const rowId = asString(args.rowId);
+      const documentId = asString(args.documentId);
+      const row = rowId ? findRow(state, rowId) : undefined;
+      if (!rowId || !row) {
+        return { state, result: { ok: false, message: "Unknown rowId." } };
+      }
+      if (!documentId || !findRowDocument(row, documentId)) {
+        return { state, result: { ok: false, message: "Unknown documentId." } };
+      }
+      return {
+        state: {
+          ...state,
+          rows: deleteRowDocument(state.rows, rowId, documentId),
+        },
+        result: { ok: true, message: `Deleted document ${documentId}.` },
+      };
+    }
+
     case "update_institutional": {
       // Lens writes stay off while INSTITUTIONAL_FEATURES_ENABLED is false.
       if (!INSTITUTIONAL_FEATURES_ENABLED) {
@@ -807,6 +942,7 @@ Guidelines:
 - Keep comments short, actionable, and specific to that activity.
 - When asked to "solve" a comment, apply concrete sequence edits (update_row, insert_row, move_row, etc.), then clear_row_comment if the issue is resolved (or replace the comment if something remains).
 - activityTitle is a short name for the segment. activity is the description of what happens in class. boardContent is what should be written on the board. projectiveDialogue lists the elements of the projective dialogue: the questions, expected contributions, and how the exchange should bring out the learning.
+- Each row can hold documents: markdown files for that activity, such as a text to read, a worksheet, instructions, or a correction. They appear as icons on the row. Create them with create_document, revise them with update_document, and remove them with delete_document. Write the body in markdown. The teacher edits that source as plain text.
 - Respect durations in minutes and HH:mm times. endTime is derived — never invent edits for it.
 - Do not delete every row; the sequence must keep at least one.
 - After making changes, briefly summarize what you did in plain language for the teacher.

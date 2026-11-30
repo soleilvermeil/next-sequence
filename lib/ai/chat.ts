@@ -8,6 +8,7 @@ import {
   SYSTEM_PROMPT,
 } from "@/lib/ai/sequence-mcp";
 import { isClarificationForm, type ClarificationForm } from "@/lib/clarification";
+import { normalizeDocuments } from "@/lib/documents";
 import { recomputeTimes } from "@/lib/sequence";
 import { visibleConfigId } from "@/lib/configs";
 import { INSTITUTIONAL_FEATURES_ENABLED } from "@/lib/features";
@@ -67,6 +68,11 @@ export async function runSequenceChat(
       endTime: r.endTime,
       startTimeManual: r.startTimeManual,
       aiComment: r.aiComment,
+      documents: normalizeDocuments(r.documents).map((document) => ({
+        id: document.id,
+        title: document.title,
+        content: document.content,
+      })),
       ...(INSTITUTIONAL_FEATURES_ENABLED
         ? { institutional: institutionalForAi(r.institutional) }
         : {}),
