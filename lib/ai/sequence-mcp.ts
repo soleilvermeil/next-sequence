@@ -16,6 +16,7 @@ import {
 } from "@/lib/sequence";
 import { getConfig, visibleConfigId } from "@/lib/configs";
 import { INSTITUTIONAL_FEATURES_ENABLED } from "@/lib/features";
+import { newId } from "@/lib/id";
 import {
   COMMUNICATIVE_APPROACHES,
   DISCOURSE_MOVES,
@@ -795,7 +796,7 @@ export function executeSequenceMcpTool(
       if (!title) {
         return { state, result: { ok: false, message: "title is required." } };
       }
-      const id = crypto.randomUUID();
+      const id = newId();
       return {
         state: {
           ...state,

@@ -48,6 +48,7 @@ import {
   isClarificationForm,
   type ClarificationAnswer,
 } from "@/lib/clarification";
+import { newId } from "@/lib/id";
 import { exportSequenceToXlsx, importSequenceFromXlsx } from "@/lib/xlsx";
 import { exportSequenceToPdf } from "@/lib/pdf";
 import { exportSequenceTimeline } from "@/lib/timeline-export";
@@ -62,7 +63,7 @@ import type {
 } from "@/lib/types";
 
 function newChatId() {
-  return crypto.randomUUID();
+  return newId();
 }
 
 export function LessonSequenceApp() {
@@ -304,7 +305,7 @@ export function LessonSequenceApp() {
   };
 
   const openNewDocument = (rowId: string) => {
-    const documentId = crypto.randomUUID();
+    const documentId = newId();
     updateLive((sequence) => ({
       ...sequence,
       rows: addRowDocument(sequence.rows, rowId, {

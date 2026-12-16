@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { newId } from "./id";
 import type { ActivityRow, RowDocument } from "./types";
 
 /** Stable sheet name (not a translated label) so import works in every locale. */
@@ -12,7 +13,7 @@ export function normalizeDocuments(value: unknown): RowDocument[] {
   for (const item of value) {
     if (!item || typeof item !== "object") continue;
     const raw = item as Record<string, unknown>;
-    const id = typeof raw.id === "string" && raw.id.trim() ? raw.id : crypto.randomUUID();
+    const id = typeof raw.id === "string" && raw.id.trim() ? raw.id : newId();
     documents.push({
       id,
       title: typeof raw.title === "string" ? raw.title : "",
@@ -141,7 +142,7 @@ export function readDocumentsByRow(
       if (Number.isInteger(segment) && segment > 0) orphans.push(segment);
       continue;
     }
-    byRow[index].push({ id: crypto.randomUUID(), title, content });
+    byRow[index].push({ id: newId(), title, content });
   }
   return { byRow, orphanSegments: [...new Set(orphans)] };
 }

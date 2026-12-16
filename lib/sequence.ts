@@ -10,6 +10,7 @@ import { getConfig } from "./configs";
 import { getColumn } from "./columns";
 import { addMinutesToTime } from "./time";
 import { normalizeDocuments } from "./documents";
+import { newId } from "./id";
 import {
   emptyInstitutional,
   isFrameworkEmpty,
@@ -20,7 +21,7 @@ import {
 
 export function createRow(partial?: Partial<ActivityRow>): ActivityRow {
   const row: ActivityRow = {
-    id: crypto.randomUUID(),
+    id: newId(),
     activityTitle: "",
     activity: "",
     boardContent: "",

@@ -1,3 +1,5 @@
+import { newId } from "./id";
+
 /**
  * Optional theoretical analysis attached to each lesson segment.
  * Modules are independent: a segment may use several entries in one lens and none in another.
@@ -205,9 +207,7 @@ export interface InstitutionalAnalysis {
   metacognition: MetacognitiveEpisode[];
 }
 
-export function newId(): string {
-  return crypto.randomUUID();
-}
+export { newId };
 
 export function blankPattern(): VariationPatternEntry {
   return { id: newId(), pattern: "" };
