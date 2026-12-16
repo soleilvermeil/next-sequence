@@ -12,7 +12,7 @@ export const COLUMN_REGISTRY: Record<FieldKey, ColumnDef> = {
     key: "stage",
     label: "Stage, approximate duration",
     exportLabel: "Stage, approximate duration",
-    kind: "text",
+    kind: "textarea",
     minWidth: 180,
     compact: true,
   },
