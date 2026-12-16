@@ -3,6 +3,7 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/atoms/Button";
 import { Label } from "@/components/atoms/Label";
+import { MarkdownSourceField } from "@/components/molecules/MarkdownSourceField";
 import { Modal } from "@/components/molecules/Modal";
 
 export function DocumentModal({
@@ -59,15 +60,13 @@ export function DocumentModal({
         </div>
         <div>
           <Label htmlFor="document-content">{t("documents.contentLabel")}</Label>
-          <textarea
+          <MarkdownSourceField
             id="document-content"
             value={content}
-            rows={12}
             placeholder={t("documents.contentPlaceholder")}
-            onChange={(event) => onContentChange(event.target.value)}
-            className="mt-1.5 min-h-64 w-full resize-y rounded-md border border-slate-200 bg-white px-2.5 py-2 font-mono text-sm leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-teal-700/40 focus:outline-none focus:ring-2 focus:ring-teal-700/15"
+            onChange={onContentChange}
           />
-          <p className="mt-1.5 text-xs text-slate-500">{t("documents.plainText")}</p>
+          <p className="mt-1.5 text-xs text-slate-500">{t("documents.liveHint")}</p>
         </div>
       </div>
     </Modal>
