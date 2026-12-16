@@ -28,6 +28,16 @@ export interface PendingDisplayRow {
 }
 
 const COMPARE_FIELDS: FieldKey[] = [
+  "stage",
+  "task",
+  "taskObjectives",
+  "teacherActions",
+  "studentsActions",
+  "remedialMeasures",
+  "workingArrangements",
+  "materialsResources",
+  "recordsEvidence",
+  // Legacy fields still compared when present on the row.
   "activityTitle",
   "activity",
   "boardContent",

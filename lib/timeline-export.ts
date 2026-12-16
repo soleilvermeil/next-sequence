@@ -8,7 +8,7 @@ import {
   type AppLocale,
 } from "@/lib/i18n";
 import { formatDurationShort } from "./time";
-import { totalDurationMinutes } from "./sequence";
+import { rowHeadline, totalDurationMinutes } from "./sequence";
 import {
   paintTimelinePattern,
   timelineLabelColor,
@@ -154,9 +154,7 @@ export function buildTimelineCanvas(
 
       if (widthPx > 36) {
         const label =
-          (row.activityTitle ?? "").trim() ||
-          row.activity.trim() ||
-          t("common.activityN", { n: index + 1 });
+          rowHeadline(row) || t("common.activityN", { n: index + 1 });
         ctx.fillStyle = timelineLabelColor(pattern);
         ctx.font = "600 13px ui-sans-serif, system-ui, sans-serif";
         const text = truncate(ctx, label, widthPx - 16);
@@ -235,10 +233,7 @@ export function buildTimelineCanvas(
     ctx.strokeStyle = TIMELINE_BORDER;
     ctx.strokeRect(marginX, y - 11, sw, sh);
 
-    const name =
-      (row.activityTitle ?? "").trim() ||
-      row.activity.trim() ||
-      t("common.activityN", { n: index + 1 });
+    const name = rowHeadline(row) || t("common.activityN", { n: index + 1 });
     const typeLabel = row.activityType
       ? activityTypeLabel(row.activityType, locale)
       : t("timeline.unsetType");

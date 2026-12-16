@@ -8,6 +8,7 @@ import {
   type SemioticTransformation,
   type TheoryOfVariation,
 } from "./institutional";
+import { rowHeadline } from "./sequence";
 
 export type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -275,10 +276,7 @@ export function institutionalAppendix(rows: ActivityRow[], t: Translate): Append
     ];
 
     if (lines.length === 0) return;
-    const activity =
-      (row.activityTitle ?? "").trim() ||
-      row.activity.trim() ||
-      t("common.untitledActivity");
+    const activity = rowHeadline(row) || t("common.untitledActivity");
     blocks.push({
       title: `${index + 1}. ${activity}`,
       lines,

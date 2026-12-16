@@ -169,8 +169,8 @@ export async function exportSequenceToPdf(
   const totalWeight =
     0.45 +
     columns.reduce((sum, col) => {
-      if (col.key === "activity") return sum + 2.4;
-      if (col.key === "activityTitle") return sum + 1.4;
+      if (col.key === "task" || col.key === "activity") return sum + 2.4;
+      if (col.key === "stage" || col.key === "activityTitle") return sum + 1.4;
       if (col.kind === "textarea") return sum + 2;
       if (col.kind === "number" || col.kind === "time" || col.kind === "computed")
         return sum + 0.7;
@@ -189,8 +189,8 @@ export async function exportSequenceToPdf(
 
   columns.forEach((col, i) => {
     let weight = 1;
-    if (col.key === "activity") weight = 2.4;
-    else if (col.key === "activityTitle") weight = 1.4;
+    if (col.key === "task" || col.key === "activity") weight = 2.4;
+    else if (col.key === "stage" || col.key === "activityTitle") weight = 1.4;
     else if (col.kind === "textarea") weight = 2;
     else if (col.kind === "number" || col.kind === "time" || col.kind === "computed")
       weight = 0.7;

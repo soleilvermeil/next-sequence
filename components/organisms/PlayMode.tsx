@@ -19,7 +19,13 @@ import {
   formatDurationShort,
   timeTodayToEpoch,
 } from "@/lib/time";
-import { getCumulativeOffsets, totalDurationMinutes } from "@/lib/sequence";
+import {
+  getCumulativeOffsets,
+  rowBodyText,
+  rowHeadline,
+  rowRemedialText,
+  totalDurationMinutes,
+} from "@/lib/sequence";
 import { activityTypeLabel, getActiveLocale } from "@/lib/i18n";
 import type { NamedActivityType } from "@/lib/activity-types";
 
@@ -179,8 +185,14 @@ function TimelinePanel({
                 interactive ? "cursor-pointer" : "cursor-default",
               ].join(" ");
 
-              const titleText = (row.activityTitle ?? "").trim();
-              const descriptionText = row.activity.trim();
+              const titleText = rowHeadline(row);
+              const descriptionText = rowBodyText(row);
+              const remedialText = rowRemedialText(row);
+              const arrangementText =
+                row.workingArrangements.trim() ||
+                (row.activityType
+                  ? activityTypeLabel(row.activityType as NamedActivityType, locale)
+                  : "");
               const headline =
                 titleText || descriptionText || t("common.untitledActivity");
 
@@ -190,9 +202,9 @@ function TimelinePanel({
                     <span className="text-[11px] font-medium tabular-nums text-slate-500">
                       {index + 1}/{rows.length}
                     </span>
-                    {row.activityType && (
+                    {arrangementText && (
                       <span className="text-[11px] text-slate-500">
-                        {activityTypeLabel(row.activityType as NamedActivityType, locale)}
+                        {arrangementText}
                       </span>
                     )}
                     <span className="text-[11px] tabular-nums text-slate-500">
@@ -214,36 +226,21 @@ function TimelinePanel({
                   >
                     {headline}
                   </p>
-                  {isCurrent && titleText && descriptionText && (
+                  {isCurrent && descriptionText && (
                     <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
                       {descriptionText}
                     </p>
                   )}
-                  {isCurrent &&
-                    (row.anticipatedDifficulties || row.supportStrategies) && (
-                      <div className="mt-2.5 grid gap-2 border-t border-white/10 pt-2.5 text-xs text-slate-300 sm:grid-cols-2 sm:text-sm">
-                        {row.anticipatedDifficulties && (
-                          <div>
-                            <p className="mb-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-500">
-                              {t("play.difficulties")}
-                            </p>
-                            <p className="leading-relaxed">
-                              {row.anticipatedDifficulties}
-                            </p>
-                          </div>
-                        )}
-                        {row.supportStrategies && (
-                          <div>
-                            <p className="mb-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-500">
-                              {t("play.support")}
-                            </p>
-                            <p className="leading-relaxed">
-                              {row.supportStrategies}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    )}
+                  {isCurrent && remedialText && (
+                    <div className="mt-2.5 border-t border-white/10 pt-2.5 text-xs text-slate-300 sm:text-sm">
+                      <p className="mb-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-500">
+                        {t("play.remedial")}
+                      </p>
+                      <p className="leading-relaxed whitespace-pre-wrap">
+                        {remedialText}
+                      </p>
+                    </div>
+                  )}
                   {isCurrent && (
                     <div className="mt-3">
                       <div className="mb-1 flex justify-between text-[11px] tabular-nums text-slate-400">

@@ -1,4 +1,5 @@
 import type { ConfigId, FieldKey, TableConfig } from "./types";
+import { LESSON_PLAN_FIELD_KEYS } from "./types";
 import { getColumns } from "./columns";
 import { INSTITUTIONAL_FEATURES_ENABLED } from "./features";
 
@@ -6,46 +7,42 @@ const INSTITUTIONAL_CONFIG_ID = "institutional";
 /** Shown in place of the Institutional view while that feature is off. */
 const INSTITUTIONAL_FALLBACK_CONFIG_ID: ConfigId = "detailed";
 
+const LESSON_PLAN_COLUMNS: FieldKey[] = [...LESSON_PLAN_FIELD_KEYS];
+
 /**
  * Table configurations. Add new configs here without changing row storage.
+ *
+ * Visible columns follow SYSTEM.md. Legacy timing / activity-type fields remain
+ * on the row for teleprompter and import (see AGENTS.md) but are not shown here.
  */
 export const TABLE_CONFIGS: Record<ConfigId, TableConfig> = {
   minimalistic: {
     id: "minimalistic",
     label: "Minimalistic",
-    description: "Activity title, description, and duration.",
-    columns: ["activityTitle", "activity", "duration"],
+    description: "Stage, task, and objectives.",
+    columns: ["stage", "task", "taskObjectives"],
     hasTiming: false,
   },
   simple: {
     id: "simple",
     label: "Simple",
-    description: "Core plan with difficulty anticipation.",
+    description: "Core plan with teacher/student actions and remedial measures.",
     columns: [
-      "activity",
-      "duration",
-      "anticipatedDifficulties",
-      "supportStrategies",
+      "stage",
+      "task",
+      "taskObjectives",
+      "teacherActions",
+      "studentsActions",
+      "remedialMeasures",
     ],
     hasTiming: false,
   },
   detailed: {
     id: "detailed",
     label: "Detailed",
-    description: "Full plan with activity types and timed schedule.",
-    columns: [
-      "activityTitle",
-      "activity",
-      "boardContent",
-      "projectiveDialogue",
-      "activityType",
-      "duration",
-      "startTime",
-      "endTime",
-      "anticipatedDifficulties",
-      "supportStrategies",
-    ],
-    hasTiming: true,
+    description: "Full nine-column lesson plan.",
+    columns: LESSON_PLAN_COLUMNS,
+    hasTiming: false,
   },
   institutional: {
     id: "institutional",
@@ -53,27 +50,18 @@ export const TABLE_CONFIGS: Record<ConfigId, TableConfig> = {
     description:
       "Full lesson plan, plus five optional theoretical lenses on each segment.",
     columns: [
-      "activityTitle",
-      "activity",
-      "boardContent",
-      "projectiveDialogue",
-      "duration",
+      ...LESSON_PLAN_COLUMNS,
       "variation",
       "semiotic",
       "communicative",
       "misunderstandings",
       "metacognition",
-      "activityType",
-      "startTime",
-      "endTime",
-      "anticipatedDifficulties",
-      "supportStrategies",
     ],
-    hasTiming: true,
+    hasTiming: false,
   },
 };
 
-export const DEFAULT_CONFIG_ID: ConfigId = "simple";
+export const DEFAULT_CONFIG_ID: ConfigId = "detailed";
 
 export function getConfig(id: ConfigId): TableConfig {
   return TABLE_CONFIGS[id] ?? TABLE_CONFIGS[DEFAULT_CONFIG_ID];

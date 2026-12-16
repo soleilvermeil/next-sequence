@@ -1,11 +1,17 @@
 import * as XLSX from "xlsx";
 import type { ActivityRow, FieldKey, SequenceState } from "./types";
+import { LESSON_PLAN_FIELD_KEYS } from "./types";
 import { parseActivityType } from "./activity-types";
 import { COLUMN_REGISTRY, fieldKeyFromExportLabel } from "./columns";
 import { getConfig, inferConfigFromColumns, visibleConfigId } from "./configs";
 import { INSTITUTIONAL_FEATURES_ENABLED } from "./features";
 import { isFrameworkKey, isInstitutionalEmpty } from "./institutional";
-import { createRow, getRowFieldValue, recomputeTimes } from "./sequence";
+import {
+  createRow,
+  getRowFieldValue,
+  hydrateLessonPlanFieldsFromLegacy,
+  recomputeTimes,
+} from "./sequence";
 import {
   appendInstitutionalSheets,
   readInstitutionalSheets,
@@ -65,6 +71,24 @@ function markChainedStartTimes(rows: ActivityRow[]): ActivityRow[] {
 
 function applyImportValue(row: ActivityRow, key: FieldKey, raw: unknown): ActivityRow {
   switch (key) {
+    case "stage":
+      return { ...row, stage: cellToString(raw) };
+    case "task":
+      return { ...row, task: cellToString(raw) };
+    case "taskObjectives":
+      return { ...row, taskObjectives: cellToString(raw) };
+    case "teacherActions":
+      return { ...row, teacherActions: cellToString(raw) };
+    case "studentsActions":
+      return { ...row, studentsActions: cellToString(raw) };
+    case "remedialMeasures":
+      return { ...row, remedialMeasures: cellToString(raw) };
+    case "workingArrangements":
+      return { ...row, workingArrangements: cellToString(raw) };
+    case "materialsResources":
+      return { ...row, materialsResources: cellToString(raw) };
+    case "recordsEvidence":
+      return { ...row, recordsEvidence: cellToString(raw) };
     case "activityTitle":
       return { ...row, activityTitle: cellToString(raw) };
     case "activity":
@@ -228,6 +252,12 @@ export function importSequenceFromXlsx(
         for (const { header, key } of mapped) {
           row = applyImportValue(row, key, raw[header]);
         }
+        const typeLabel = row.activityType
+          ? activityTypeLabel(row.activityType as NamedActivityType, locale)
+          : "";
+        row = hydrateLessonPlanFieldsFromLegacy(row, {
+          activityTypeLabel: typeLabel,
+        });
         row = {
           ...row,
           institutional: institutional.analyses[index],
@@ -237,7 +267,7 @@ export function importSequenceFromXlsx(
     ),
   );
 
-  const importedKeys = mapped.map((m) => m.key);
+  const importedKeys = expandImportedKeysForConfig(mapped.map((m) => m.key));
   const hasInstitutionalContent = institutional.analyses.some(
     (analysis) => analysis && !isInstitutionalEmpty(analysis),
   );
@@ -254,4 +284,41 @@ export function importSequenceFromXlsx(
     },
     warnings,
   };
+}
+
+/** Map legacy headers onto current plan keys so config inference still works. */
+function expandImportedKeysForConfig(keys: FieldKey[]): FieldKey[] {
+  const out = new Set<FieldKey>();
+  for (const key of keys) {
+    out.add(key);
+    switch (key) {
+      case "activityTitle":
+      case "duration":
+        out.add("stage");
+        break;
+      case "activity":
+        out.add("task");
+        break;
+      case "projectiveDialogue":
+        out.add("teacherActions");
+        break;
+      case "anticipatedDifficulties":
+      case "supportStrategies":
+        out.add("remedialMeasures");
+        break;
+      case "activityType":
+        out.add("workingArrangements");
+        break;
+      case "boardContent":
+        out.add("materialsResources");
+        break;
+      default:
+        break;
+    }
+  }
+  // Prefer keys that exist on current configs when the file was fully legacy.
+  const planKeys = [...out].filter((key) =>
+    (LESSON_PLAN_FIELD_KEYS as readonly FieldKey[]).includes(key),
+  );
+  return planKeys.length > 0 ? planKeys : [...out];
 }

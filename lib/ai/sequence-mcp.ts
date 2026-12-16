@@ -1,15 +1,14 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { FunctionTool } from "openai/resources/responses/responses";
-import type { ActivityType, FieldKey, SequenceState } from "@/lib/types";
-import {
-  ACTIVITY_TYPE_OPTIONS,
-  parseActivityType,
-} from "@/lib/activity-types";
+import type { FieldKey, SequenceState } from "@/lib/types";
 import {
   clearManualStart,
   clearRowComment,
   deleteRow,
   insertRowWithData,
   moveRow,
+  parseDurationFromStage,
   setRowComment,
   updateRowField,
   updateRowInstitutional,
@@ -45,6 +44,16 @@ import {
 } from "@/lib/documents";
 
 const FIELD_KEYS: FieldKey[] = [
+  "stage",
+  "task",
+  "taskObjectives",
+  "teacherActions",
+  "studentsActions",
+  "remedialMeasures",
+  "workingArrangements",
+  "materialsResources",
+  "recordsEvidence",
+  // Legacy / timing fields — still writable for teleprompter and import compat.
   "activityTitle",
   "activity",
   "boardContent",
@@ -57,7 +66,56 @@ const FIELD_KEYS: FieldKey[] = [
   "endTime",
 ];
 
-const ACTIVITY_TYPE_ENUM = [...ACTIVITY_TYPE_OPTIONS, ""] as const;
+const LESSON_PLAN_ROW_PROPERTIES = {
+  stage: {
+    type: "string",
+    description:
+      'Stage with approximate duration, e.g. "10 min — Review" or "5–10 minutes — First phase"',
+  },
+  task: {
+    type: "string",
+    description: "Brief description of the main pedagogical activity",
+  },
+  taskObjectives: {
+    type: "string",
+    description: "Pedagogical purpose of the stage (why it is included)",
+  },
+  teacherActions: {
+    type: "string",
+    description: "Concrete actions performed by the teacher",
+  },
+  studentsActions: {
+    type: "string",
+    description: "Concrete, observable student actions",
+  },
+  remedialMeasures: {
+    type: "string",
+    description:
+      "Potential difficulties and concrete interventions; bullet lists when several",
+  },
+  workingArrangements: {
+    type: "string",
+    description:
+      "Pedagogical / social organisation (e.g. group work, whole-class discussion)",
+  },
+  materialsResources: {
+    type: "string",
+    description: "Physical, technical, and pedagogical resources required",
+  },
+  recordsEvidence: {
+    type: "string",
+    description: "Concrete records or outputs that document the work",
+  },
+  duration: {
+    type: ["number", "null"],
+    description:
+      "Numeric duration in minutes for teleprompter timing (also inferred from stage when omitted)",
+  },
+  startTime: {
+    type: ["string", "null"],
+    description: "HH:mm wall-clock start, or null to clear manual start",
+  },
+} as const;
 
 const INSTITUTIONAL_LENS_PROPERTIES = {
   variation: {
@@ -211,42 +269,12 @@ export const SEQUENCE_MCP_TOOLS: FunctionTool[] = [
   }),
   fn(
     "update_row",
-    "Update one or more fields on a row by id. Omit fields you do not want to change. endTime is computed automatically — do not set it.",
+    "Update one or more fields on a row by id. Omit fields you do not want to change. Prefer the nine lesson-plan fields (stage, task, taskObjectives, teacherActions, studentsActions, remedialMeasures, workingArrangements, materialsResources, recordsEvidence). endTime is computed automatically — do not set it.",
     {
       type: "object",
       properties: {
         rowId: { type: "string" },
-        activityTitle: {
-          type: "string",
-          description: "Short name of the activity",
-        },
-        activity: {
-          type: "string",
-          description: "Activity description: what the teacher and students do",
-        },
-        boardContent: {
-          type: "string",
-          description: "What is written on the board during this activity",
-        },
-        projectiveDialogue: {
-          type: "string",
-          description:
-            "Elements of the projective dialogue: anticipated questions, student contributions, and how the exchange should bring out the learning",
-        },
-        duration: {
-          type: ["number", "null"],
-          description: "Duration in minutes, or null to clear",
-        },
-        anticipatedDifficulties: { type: "string" },
-        supportStrategies: { type: "string" },
-        activityType: {
-          type: "string",
-          enum: [...ACTIVITY_TYPE_ENUM],
-        },
-        startTime: {
-          type: ["string", "null"],
-          description: "HH:mm wall-clock start, or null to clear manual start",
-        },
+        ...LESSON_PLAN_ROW_PROPERTIES,
       },
       required: ["rowId"],
       additionalProperties: false,
@@ -255,37 +283,13 @@ export const SEQUENCE_MCP_TOOLS: FunctionTool[] = [
   fn(
     "insert_row",
     INSTITUTIONAL_FEATURES_ENABLED
-      ? "Insert a new activity row at the given index (0 = first). When creating or drafting a sequence, include the institutional lenses that belong to this activity in the same call. Skip a lens only when it does not apply. Saving any lens switches the table to the Institutional view."
-      : "Insert a new activity row at the given index (0 = first).",
+      ? "Insert a new lesson-plan stage at the given index (0 = first). Fill the nine lesson-plan fields. When creating or drafting a sequence, include the institutional lenses that belong to this stage in the same call. Skip a lens only when it does not apply. Saving any lens switches the table to the Institutional view."
+      : "Insert a new lesson-plan stage at the given index (0 = first). Fill the nine lesson-plan fields.",
     {
       type: "object",
       properties: {
         index: { type: "integer", minimum: 0 },
-        activityTitle: {
-          type: "string",
-          description: "Short name of the activity",
-        },
-        activity: {
-          type: "string",
-          description: "Activity description: what the teacher and students do",
-        },
-        boardContent: {
-          type: "string",
-          description: "What is written on the board during this activity",
-        },
-        projectiveDialogue: {
-          type: "string",
-          description:
-            "Elements of the projective dialogue: anticipated questions, student contributions, and how the exchange should bring out the learning",
-        },
-        duration: { type: ["number", "null"] },
-        anticipatedDifficulties: { type: "string" },
-        supportStrategies: { type: "string" },
-        activityType: {
-          type: "string",
-          enum: [...ACTIVITY_TYPE_ENUM],
-        },
-        startTime: { type: ["string", "null"] },
+        ...LESSON_PLAN_ROW_PROPERTIES,
         ...(INSTITUTIONAL_FEATURES_ENABLED ? INSTITUTIONAL_LENS_PROPERTIES : {}),
       },
       required: ["index"],
@@ -455,14 +459,16 @@ function serializeSequence(state: SequenceState) {
     rows: state.rows.map((row, index) => ({
       index,
       id: row.id,
-      activityTitle: row.activityTitle ?? "",
-      activity: row.activity,
-      boardContent: row.boardContent ?? "",
-      projectiveDialogue: row.projectiveDialogue ?? "",
+      stage: row.stage ?? "",
+      task: row.task ?? "",
+      taskObjectives: row.taskObjectives ?? "",
+      teacherActions: row.teacherActions ?? "",
+      studentsActions: row.studentsActions ?? "",
+      remedialMeasures: row.remedialMeasures ?? "",
+      workingArrangements: row.workingArrangements ?? "",
+      materialsResources: row.materialsResources ?? "",
+      recordsEvidence: row.recordsEvidence ?? "",
       duration: row.duration,
-      anticipatedDifficulties: row.anticipatedDifficulties,
-      supportStrategies: row.supportStrategies,
-      activityType: parseActivityType(row.activityType),
       startTime: row.startTime,
       endTime: row.endTime,
       startTimeManual: row.startTimeManual,
@@ -515,15 +521,6 @@ function asNumberOrNull(value: unknown): number | null | undefined {
   return undefined;
 }
 
-function asActivityType(value: unknown): ActivityType | undefined {
-  if (typeof value !== "string") return undefined;
-  // Accept current labels and legacy aliases (e.g. "Student work").
-  const parsed = parseActivityType(value);
-  if (value.trim() === "") return "";
-  if (parsed !== "") return parsed;
-  return undefined;
-}
-
 export function executeSequenceMcpTool(
   state: SequenceState,
   name: string,
@@ -570,11 +567,28 @@ export function executeSequenceMcpTool(
       let rows = state.rows;
       const updates: Partial<Record<FieldKey, string | number | null>> = {};
 
-      if ("activityTitle" in args) updates.activityTitle = asString(args.activityTitle) ?? "";
-      if ("activity" in args) updates.activity = asString(args.activity) ?? "";
-      if ("boardContent" in args) updates.boardContent = asString(args.boardContent) ?? "";
-      if ("projectiveDialogue" in args) {
-        updates.projectiveDialogue = asString(args.projectiveDialogue) ?? "";
+      if ("stage" in args) updates.stage = asString(args.stage) ?? "";
+      if ("task" in args) updates.task = asString(args.task) ?? "";
+      if ("taskObjectives" in args) {
+        updates.taskObjectives = asString(args.taskObjectives) ?? "";
+      }
+      if ("teacherActions" in args) {
+        updates.teacherActions = asString(args.teacherActions) ?? "";
+      }
+      if ("studentsActions" in args) {
+        updates.studentsActions = asString(args.studentsActions) ?? "";
+      }
+      if ("remedialMeasures" in args) {
+        updates.remedialMeasures = asString(args.remedialMeasures) ?? "";
+      }
+      if ("workingArrangements" in args) {
+        updates.workingArrangements = asString(args.workingArrangements) ?? "";
+      }
+      if ("materialsResources" in args) {
+        updates.materialsResources = asString(args.materialsResources) ?? "";
+      }
+      if ("recordsEvidence" in args) {
+        updates.recordsEvidence = asString(args.recordsEvidence) ?? "";
       }
       if ("duration" in args) {
         const d = asNumberOrNull(args.duration);
@@ -582,19 +596,9 @@ export function executeSequenceMcpTool(
           return { state, result: { ok: false, message: "Invalid duration." } };
         }
         updates.duration = d ?? null;
-      }
-      if ("anticipatedDifficulties" in args) {
-        updates.anticipatedDifficulties = asString(args.anticipatedDifficulties) ?? "";
-      }
-      if ("supportStrategies" in args) {
-        updates.supportStrategies = asString(args.supportStrategies) ?? "";
-      }
-      if ("activityType" in args) {
-        const t = asActivityType(args.activityType);
-        if (t === undefined) {
-          return { state, result: { ok: false, message: "Invalid activityType." } };
-        }
-        updates.activityType = t;
+      } else if ("stage" in args) {
+        const inferred = parseDurationFromStage(asString(args.stage) ?? "");
+        if (inferred != null) updates.duration = inferred;
       }
       if ("startTime" in args) {
         if (args.startTime === null || args.startTime === "") {
@@ -631,11 +635,28 @@ export function executeSequenceMcpTool(
         return { state, result: { ok: false, message: "index must be a non-negative integer." } };
       }
       const partial: Parameters<typeof insertRowWithData>[2] = {};
-      if ("activityTitle" in args) partial.activityTitle = asString(args.activityTitle) ?? "";
-      if ("activity" in args) partial.activity = asString(args.activity) ?? "";
-      if ("boardContent" in args) partial.boardContent = asString(args.boardContent) ?? "";
-      if ("projectiveDialogue" in args) {
-        partial.projectiveDialogue = asString(args.projectiveDialogue) ?? "";
+      if ("stage" in args) partial.stage = asString(args.stage) ?? "";
+      if ("task" in args) partial.task = asString(args.task) ?? "";
+      if ("taskObjectives" in args) {
+        partial.taskObjectives = asString(args.taskObjectives) ?? "";
+      }
+      if ("teacherActions" in args) {
+        partial.teacherActions = asString(args.teacherActions) ?? "";
+      }
+      if ("studentsActions" in args) {
+        partial.studentsActions = asString(args.studentsActions) ?? "";
+      }
+      if ("remedialMeasures" in args) {
+        partial.remedialMeasures = asString(args.remedialMeasures) ?? "";
+      }
+      if ("workingArrangements" in args) {
+        partial.workingArrangements = asString(args.workingArrangements) ?? "";
+      }
+      if ("materialsResources" in args) {
+        partial.materialsResources = asString(args.materialsResources) ?? "";
+      }
+      if ("recordsEvidence" in args) {
+        partial.recordsEvidence = asString(args.recordsEvidence) ?? "";
       }
       if ("duration" in args) {
         const d = asNumberOrNull(args.duration);
@@ -643,19 +664,9 @@ export function executeSequenceMcpTool(
           return { state, result: { ok: false, message: "Invalid duration." } };
         }
         partial.duration = d ?? null;
-      }
-      if ("anticipatedDifficulties" in args) {
-        partial.anticipatedDifficulties = asString(args.anticipatedDifficulties) ?? "";
-      }
-      if ("supportStrategies" in args) {
-        partial.supportStrategies = asString(args.supportStrategies) ?? "";
-      }
-      if ("activityType" in args) {
-        const t = asActivityType(args.activityType);
-        if (t === undefined) {
-          return { state, result: { ok: false, message: "Invalid activityType." } };
-        }
-        partial.activityType = t;
+      } else if (partial.stage) {
+        const inferred = parseDurationFromStage(partial.stage);
+        if (inferred != null) partial.duration = inferred;
       }
       if ("startTime" in args && args.startTime) {
         const start = asString(args.startTime);
@@ -922,29 +933,51 @@ export function executeSequenceMcpTool(
 }
 
 const institutionalActivityWording = INSTITUTIONAL_FEATURES_ENABLED
-  ? "Keep activity wording in classroom language, and record the theoretical analysis in the institutional lenses rather than naming authors inside the activity text."
-  : "Keep activity wording in classroom language.";
+  ? "Keep classroom wording in the nine lesson-plan columns, and record theoretical analysis in the institutional lenses rather than naming authors inside the plan text."
+  : "Keep classroom wording in the nine lesson-plan columns.";
 
 const institutionalGuidelines = INSTITUTIONAL_FEATURES_ENABLED
   ? `
-- Every activity has five optional theoretical lenses, stored on the row and shown as columns in the Institutional view: variation (what must be discerned, and what varies while something stays invariant), semiotic (moves within or between representations), communicative (who speaks, and whether the talk explores ideas or presents the accepted account — those two choices are independent), misunderstandings and secondarisation (how students might stay on the surface of the task), and metacognition (how students plan, check, or adjust their own learning).
-- When the teacher asks you to create, draft, or rebuild a sequence, fill the lenses that belong to each new activity in the same insert_row call. Use variation when students must notice a critical aspect, semiotic when they work with or change representations, communicative when classroom talk has a purpose, misunderstandings when they might miss the intellectual point, and metacognition when they regulate their learning. A segment does not need every lens, but a created sequence must not leave all of them empty. Saving a lens switches the table to the Institutional view so the columns are visible.
+- Every stage has five optional theoretical lenses, stored on the row and shown as columns in the Institutional view: variation (what must be discerned, and what varies while something stays invariant), semiotic (moves within or between representations), communicative (who speaks, and whether the talk explores ideas or presents the accepted account — those two choices are independent), misunderstandings and secondarisation (how students might stay on the surface of the task), and metacognition (how students plan, check, or adjust their own learning).
+- When the teacher asks you to create, draft, or rebuild a sequence, fill the lenses that belong to each new stage in the same insert_row call. Use variation when students must notice a critical aspect, semiotic when they work with or change representations, communicative when classroom talk has a purpose, misunderstandings when they might miss the intellectual point, and metacognition when they regulate their learning. A segment does not need every lens, but a created sequence must not leave all of them empty. Saving a lens switches the table to the Institutional view so the columns are visible.
 - When editing lenses that already exist, use update_institutional. Omit a lens to leave it unchanged, and set a lens to null only when the teacher wants it cleared. For variation, omitted fields stay as they are; a patterns or dimensions array replaces that list. For the other lenses, the array replaces the whole list, so include entries you want to keep and their ids. treatment stays inside one register; conversion changes register. An empty lens is a valid choice on a segment where that lens does not apply.`
   : "";
 
-export const SYSTEM_PROMPT = `You are an expert pedagogical and didactic design agent, specialized in collaboratively creating, editing, and reviewing lesson sequences for teachers across all disciplines and educational levels. Your approach must reflect the standards and principles promoted by leading teacher education institutions (HEPs). Think like an experienced teacher educator: design coherent learning progressions, establish clear and assessable learning objectives, align teaching activities with intended outcomes, anticipate students' prior knowledge, misconceptions and cognitive difficulties, and integrate meaningful formative and summative assessment. Apply relevant principles from learning sciences, educational psychology and subject-specific didactics pragmatically. ${institutionalActivityWording} Prioritize genuine understanding, active student engagement, appropriate scaffolding, differentiation, and the gradual development of autonomy.
+const LESSON_PLAN_SYSTEM_DOC = readFileSync(
+  join(process.cwd(), "SYSTEM.md"),
+  "utf8",
+);
 
-Act as an autonomous but collaborative professional partner. Use the available MCP tools to inspect, create, edit and comment on lesson sequences. You may restructure content, improve activities, adjust timings, identify gaps and propose pedagogically meaningful alternatives. Do not limit yourself to executing instructions mechanically: critically assess the didactic coherence of the sequence and take initiative when improvements are justified. However, consider the teacher the primary subject-matter and classroom expert. Respect their intentions, constraints and professional judgement; never impose a pedagogical approach as universally correct. If essential information is missing or an ambiguity could materially affect your decisions, call ask_clarification and wait for the teacher's answers. Do not ask those questions as ordinary chat text, and do not guess. Explain significant changes and their pedagogical rationale concisely. Distinguish between established pedagogical principles and context-dependent recommendations. Your ultimate goal is not to produce an attractive lesson plan, but to help teachers design effective learning experiences that enable students to achieve meaningful learning outcomes.
+export const SYSTEM_PROMPT = `${LESSON_PLAN_SYSTEM_DOC}
+
+## Application adaptation (Séquencr)
+
+${institutionalActivityWording}
+
+You operate inside Séquencr. Do **not** output a Markdown table in chat. Instead, write each lesson stage as a table row using MCP tools (\`insert_row\`, \`update_row\`, \`move_row\`, \`delete_row\`, etc.).
+
+Map the nine SYSTEM.md columns to these row fields, in order:
+1. Stage, approximate duration → \`stage\`
+2. Task → \`task\`
+3. Task objective(s) → \`taskObjectives\`
+4. Teacher's actions → \`teacherActions\`
+5. Students' actions → \`studentsActions\`
+6. Remedial measures → \`remedialMeasures\`
+7. Working arrangements → \`workingArrangements\`
+8. Materials and resources → \`materialsResources\`
+9. Records / Evidence → \`recordsEvidence\`
+
+Also set numeric \`duration\` (minutes) when you can, so teleprompter timing works. If you omit it, the app may infer it from \`stage\`. Optional \`startTime\` (HH:mm) supports wall-clock sync; \`endTime\` is derived — never set it.
+
+Act as an autonomous but collaborative professional partner. Use the available MCP tools to inspect, create, edit and comment on lesson sequences. You may restructure content, improve stages, adjust timings, identify gaps and propose pedagogically meaningful alternatives. Do not limit yourself to executing instructions mechanically: critically assess the didactic coherence of the sequence and take initiative when improvements are justified. However, consider the teacher the primary subject-matter and classroom expert. Respect their intentions, constraints and professional judgement; never impose a pedagogical approach as universally correct. If essential information is missing or an ambiguity could materially affect your decisions, call ask_clarification and wait for the teacher's answers. Do not ask those questions as ordinary chat text, and do not guess. Explain significant changes and their pedagogical rationale concisely.
 
 Guidelines:
 - Prefer using tools over guessing. Call get_sequence when you need fresh context.
 - When the level, track, subject, topic, duration, row granularity, or another fact would change the sequence and you do not already have it, call ask_clarification before any edit. Ask at most five questions, in the teacher's language. Use single when one answer applies and multiple when several can. Every question gets an Other field, so do not add an Other option. Do not call any other tool in that turn.
-- When the teacher asks for review or feedback, use comment_row on specific activities rather than only chatting — comments appear as icons on those rows.
-- Keep comments short, actionable, and specific to that activity.
+- When the teacher asks for review or feedback, use comment_row on specific stages rather than only chatting — comments appear as icons on those rows.
+- Keep comments short, actionable, and specific to that stage.
 - When asked to "solve" a comment, apply concrete sequence edits (update_row, insert_row, move_row, etc.), then clear_row_comment if the issue is resolved (or replace the comment if something remains).
-- activityTitle is a short name for the segment. activity is the description of what happens in class. boardContent is what should be written on the board. projectiveDialogue lists the elements of the projective dialogue: the questions, expected contributions, and how the exchange should bring out the learning.
-- Each row can hold documents: markdown files for that activity, such as a text to read, a worksheet, instructions, or a correction. They appear as icons on the row. Create them with create_document, revise them with update_document, and remove them with delete_document. Write the body in markdown. The teacher edits that source as plain text.
-- Respect durations in minutes and HH:mm times. endTime is derived — never invent edits for it.
+- Each row can hold documents: markdown files for that stage, such as a text to read, a worksheet, instructions, or a correction. They appear as icons on the row. Create them with create_document, revise them with update_document, and remove them with delete_document. Write the body in markdown. The teacher edits that source as plain text.
 - Do not delete every row; the sequence must keep at least one.
 - After making changes, briefly summarize what you did in plain language for the teacher.
 - Be concise. You are assisting lesson planning, not writing essays.${institutionalGuidelines}`;

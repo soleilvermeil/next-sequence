@@ -1,5 +1,16 @@
 /** Canonical field keys — rows store the full bag; configs only select visible columns. */
 export type FieldKey =
+  // Current lesson-plan columns (SYSTEM.md)
+  | "stage"
+  | "task"
+  | "taskObjectives"
+  | "teacherActions"
+  | "studentsActions"
+  | "remedialMeasures"
+  | "workingArrangements"
+  | "materialsResources"
+  | "recordsEvidence"
+  // Legacy columns kept for import / unused features (see AGENTS.md)
   | "activityTitle"
   | "activity"
   | "boardContent"
@@ -15,6 +26,21 @@ export type FieldKey =
   | "communicative"
   | "misunderstandings"
   | "metacognition";
+
+/** The nine columns required by SYSTEM.md, in order. */
+export const LESSON_PLAN_FIELD_KEYS = [
+  "stage",
+  "task",
+  "taskObjectives",
+  "teacherActions",
+  "studentsActions",
+  "remedialMeasures",
+  "workingArrangements",
+  "materialsResources",
+  "recordsEvidence",
+] as const satisfies readonly FieldKey[];
+
+export type LessonPlanFieldKey = (typeof LESSON_PLAN_FIELD_KEYS)[number];
 
 export type { ActivityType, NamedActivityType } from "./activity-types";
 export { ACTIVITY_TYPE_OPTIONS, parseActivityType } from "./activity-types";
@@ -36,16 +62,43 @@ export interface RowDocument {
 /** Full activity row — always holds every known field for config switching & future cols. */
 export interface ActivityRow {
   id: string;
-  /** Short name of the segment. */
+  /** Stage title with approximate duration (e.g. "10 min — Review"). */
+  stage: string;
+  /** Main pedagogical activity for the stage. */
+  task: string;
+  /** Why this stage is included. */
+  taskObjectives: string;
+  /** What the teacher does. */
+  teacherActions: string;
+  /** What students do. */
+  studentsActions: string;
+  /** Anticipated difficulties and concrete interventions. */
+  remedialMeasures: string;
+  /** Pedagogical / social organisation. */
+  workingArrangements: string;
+  /** Physical, technical, and pedagogical resources. */
+  materialsResources: string;
+  /** Concrete records or outputs from the stage. */
+  recordsEvidence: string;
+  /**
+   * Legacy: short name of the segment.
+   * Prefer `stage`. Kept for import / teleprompter fallbacks.
+   */
   activityTitle: string;
-  /** What happens during the activity. */
+  /**
+   * Legacy: what happens during the activity.
+   * Prefer `task`.
+   */
   activity: string;
-  /** What the teacher writes on the board. */
+  /** Legacy: what the teacher writes on the board. Prefer materials/records. */
   boardContent: string;
-  /** Anticipated elements of the projective dialogue. */
+  /** Legacy: anticipated elements of the projective dialogue. Prefer teacherActions. */
   projectiveDialogue: string;
+  /** Minutes — used by teleprompter / timing; not part of the nine visible plan columns. */
   duration: number | null;
+  /** Legacy: prefer remedialMeasures. */
   anticipatedDifficulties: string;
+  /** Legacy: prefer remedialMeasures. */
   supportStrategies: string;
   activityType: ActivityType;
   /** HH:mm — manual override when set; otherwise derived from previous row. */

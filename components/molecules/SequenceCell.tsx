@@ -66,16 +66,22 @@ export function SequenceCell({
       ? addedControl
       : "";
 
-  const placeholder =
-    column.key === "activityTitle"
-      ? t("table.activityTitlePlaceholder")
-      : column.key === "activity"
-        ? t("table.describeActivity")
-        : column.key === "boardContent"
-          ? t("table.boardContentPlaceholder")
-          : column.key === "projectiveDialogue"
-            ? t("table.projectiveDialoguePlaceholder")
-            : undefined;
+  const placeholderByKey: Partial<Record<FieldKey, string>> = {
+    stage: t("table.stagePlaceholder"),
+    task: t("table.taskPlaceholder"),
+    taskObjectives: t("table.taskObjectivesPlaceholder"),
+    teacherActions: t("table.teacherActionsPlaceholder"),
+    studentsActions: t("table.studentsActionsPlaceholder"),
+    remedialMeasures: t("table.remedialMeasuresPlaceholder"),
+    workingArrangements: t("table.workingArrangementsPlaceholder"),
+    materialsResources: t("table.materialsResourcesPlaceholder"),
+    recordsEvidence: t("table.recordsEvidencePlaceholder"),
+    activityTitle: t("table.activityTitlePlaceholder"),
+    activity: t("table.describeActivity"),
+    boardContent: t("table.boardContentPlaceholder"),
+    projectiveDialogue: t("table.projectiveDialoguePlaceholder"),
+  };
+  const placeholder = placeholderByKey[column.key];
 
   if (column.key === "endTime" || column.kind === "computed") {
     return (

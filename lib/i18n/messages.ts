@@ -41,6 +41,15 @@ export const en = {
     insertBelow: "Insert row below",
     deleteRow: "Delete row",
     describeActivity: "Describe the activity…",
+    stagePlaceholder: "e.g. 10 min — Review",
+    taskPlaceholder: "What happens in this stage…",
+    taskObjectivesPlaceholder: "Why this stage is included…",
+    teacherActionsPlaceholder: "What the teacher does…",
+    studentsActionsPlaceholder: "What students do…",
+    remedialMeasuresPlaceholder: "Difficulties and interventions…",
+    workingArrangementsPlaceholder: "e.g. Group work…",
+    materialsResourcesPlaceholder: "Materials and resources…",
+    recordsEvidencePlaceholder: "Records / evidence…",
     activityTitlePlaceholder: "Activity title…",
     boardContentPlaceholder: "What is written on the board…",
     projectiveDialoguePlaceholder: "Elements of the projective dialogue…",
@@ -52,6 +61,39 @@ export const en = {
     durationUnit: "(min)",
   },
   columns: {
+    stage: {
+      label: "Stage, approximate duration",
+      exportLabel: "Stage, approximate duration",
+    },
+    task: { label: "Task", exportLabel: "Task" },
+    taskObjectives: {
+      label: "Task objective(s)",
+      exportLabel: "Task objective(s)",
+    },
+    teacherActions: {
+      label: "Teacher's actions",
+      exportLabel: "Teacher's actions",
+    },
+    studentsActions: {
+      label: "Students' actions",
+      exportLabel: "Students' actions",
+    },
+    remedialMeasures: {
+      label: "Remedial measures",
+      exportLabel: "Remedial measures",
+    },
+    workingArrangements: {
+      label: "Working arrangements",
+      exportLabel: "Working arrangements",
+    },
+    materialsResources: {
+      label: "Materials and resources",
+      exportLabel: "Materials and resources",
+    },
+    recordsEvidence: {
+      label: "Records / Evidence",
+      exportLabel: "Records / Evidence",
+    },
     activityTitle: { label: "Activity title", exportLabel: "Activity title" },
     activity: { label: "Activity description", exportLabel: "Activity description" },
     boardContent: { label: "Board content", exportLabel: "Board content" },
@@ -91,15 +133,15 @@ export const en = {
   configs: {
     minimalistic: {
       label: "Minimalistic",
-      description: "Activity title, description, and duration.",
+      description: "Stage, task, and objectives.",
     },
     simple: {
       label: "Simple",
-      description: "Core plan with difficulty anticipation.",
+      description: "Core plan with teacher/student actions and remedial measures.",
     },
     detailed: {
       label: "Detailed",
-      description: "Full plan with activity types and timed schedule.",
+      description: "Full nine-column lesson plan.",
     },
     institutional: {
       label: "Institutional",
@@ -163,6 +205,7 @@ export const en = {
     syncToSchedule: "Sync to schedule",
     difficulties: "Difficulties",
     support: "Support",
+    remedial: "Remedial measures",
     paused: "Paused",
     official: "Official",
     inProgress: "In progress",
@@ -299,6 +342,15 @@ export const fr: MessageCatalog = {
     insertBelow: "Insérer une ligne en dessous",
     deleteRow: "Supprimer la ligne",
     describeActivity: "Décrire l'activité…",
+    stagePlaceholder: "ex. 10 min — Réactivation",
+    taskPlaceholder: "Ce qui se passe à cette étape…",
+    taskObjectivesPlaceholder: "Pourquoi cette étape est incluse…",
+    teacherActionsPlaceholder: "Ce que fait le maître…",
+    studentsActionsPlaceholder: "Ce que font les élèves…",
+    remedialMeasuresPlaceholder: "Difficultés et interventions…",
+    workingArrangementsPlaceholder: "ex. Travail en groupe…",
+    materialsResourcesPlaceholder: "Matériel et support…",
+    recordsEvidencePlaceholder: "Traces…",
     activityTitlePlaceholder: "Titre de l'activité…",
     boardContentPlaceholder: "Ce qui est écrit au tableau…",
     projectiveDialoguePlaceholder: "Éléments du dialogue projectif…",
@@ -310,6 +362,39 @@ export const fr: MessageCatalog = {
     durationUnit: "(min)",
   },
   columns: {
+    stage: {
+      label: "Étape, temps approximatif",
+      exportLabel: "Étape, temps approximatif",
+    },
+    task: { label: "Tâche", exportLabel: "Tâche" },
+    taskObjectives: {
+      label: "Objectif(s) de la tâche",
+      exportLabel: "Objectif(s) de la tâche",
+    },
+    teacherActions: {
+      label: "Actions du maître",
+      exportLabel: "Actions du maître",
+    },
+    studentsActions: {
+      label: "Actions des élèves",
+      exportLabel: "Actions des élèves",
+    },
+    remedialMeasures: {
+      label: "Remédiations",
+      exportLabel: "Remédiations",
+    },
+    workingArrangements: {
+      label: "Modalités de travail",
+      exportLabel: "Modalités de travail",
+    },
+    materialsResources: {
+      label: "Matériel et support",
+      exportLabel: "Matériel et support",
+    },
+    recordsEvidence: {
+      label: "Traces",
+      exportLabel: "Traces",
+    },
     activityTitle: { label: "Titre de l'activité", exportLabel: "Titre de l'activité" },
     activity: {
       label: "Description de l'activité",
@@ -352,15 +437,15 @@ export const fr: MessageCatalog = {
   configs: {
     minimalistic: {
       label: "Minimaliste",
-      description: "Titre, description de l'activité et durée.",
+      description: "Étape, tâche et objectifs.",
     },
     simple: {
       label: "Simple",
-      description: "Plan de base avec anticipation des difficultés.",
+      description: "Plan de base avec actions et remédiations.",
     },
     detailed: {
       label: "Détaillé",
-      description: "Plan complet avec modalités et horaire.",
+      description: "Plan de leçon complet à neuf colonnes.",
     },
     institutional: {
       label: "Institutionnel",
@@ -424,6 +509,7 @@ export const fr: MessageCatalog = {
     syncToSchedule: "Resynchroniser",
     difficulties: "Difficultés",
     support: "Accompagnement",
+    remedial: "Remédiations",
     paused: "En pause",
     official: "Officiel",
     inProgress: "En cours",

@@ -18,10 +18,122 @@ import {
   normalizeInstitutional,
   type InstitutionalAnalysis,
 } from "./institutional";
+function joinNonEmpty(parts: Array<string | null | undefined>, sep = "\n\n"): string {
+  return parts
+    .map((part) => (part ?? "").trim())
+    .filter(Boolean)
+    .join(sep);
+}
+
+/** Best-effort minutes from stage text like "5–10 minutes — Review". */
+export function parseDurationFromStage(stage: string): number | null {
+  const text = stage.trim();
+  if (!text) return null;
+  const range = text.match(/(\d+(?:[.,]\d+)?)\s*[–—-]\s*(\d+(?:[.,]\d+)?)/);
+  if (range) {
+    const a = Number(range[1].replace(",", "."));
+    const b = Number(range[2].replace(",", "."));
+    if (Number.isFinite(a) && Number.isFinite(b)) return Math.round((a + b) / 2);
+  }
+  const single = text.match(/(\d+(?:[.,]\d+)?)\s*(?:min(?:utes?)?|mn)\b/i);
+  if (single) {
+    const n = Number(single[1].replace(",", "."));
+    return Number.isFinite(n) ? Math.round(n) : null;
+  }
+  return null;
+}
+
+/**
+ * When new plan fields are empty, copy from legacy columns (xlsx / old rows).
+ * Does not overwrite non-empty new fields.
+ * `activityTypeLabel` is optional so callers can inject a localized label.
+ */
+export function hydrateLessonPlanFieldsFromLegacy(
+  row: ActivityRow,
+  options?: { activityTypeLabel?: string },
+): ActivityRow {
+  const next = { ...row };
+
+  if (!next.stage.trim()) {
+    const title = (next.activityTitle ?? "").trim();
+    if (title && next.duration != null) {
+      next.stage = `${next.duration} min — ${title}`;
+    } else if (title) {
+      next.stage = title;
+    } else if (next.duration != null) {
+      next.stage = `${next.duration} min`;
+    }
+  }
+
+  if (!next.task.trim() && next.activity.trim()) {
+    next.task = next.activity;
+  }
+
+  if (!next.teacherActions.trim() && (next.projectiveDialogue ?? "").trim()) {
+    next.teacherActions = next.projectiveDialogue;
+  }
+
+  if (!next.remedialMeasures.trim()) {
+    next.remedialMeasures = joinNonEmpty([
+      next.anticipatedDifficulties,
+      next.supportStrategies,
+    ]);
+  }
+
+  if (!next.workingArrangements.trim()) {
+    const label = options?.activityTypeLabel?.trim();
+    if (label) next.workingArrangements = label;
+  }
+
+  if (!next.materialsResources.trim() && (next.boardContent ?? "").trim()) {
+    next.materialsResources = next.boardContent;
+  }
+
+  if (next.duration == null) {
+    const fromStage = parseDurationFromStage(next.stage);
+    if (fromStage != null) next.duration = fromStage;
+  }
+
+  return next;
+}
+
+/** Prefer current plan fields; fall back to legacy for display surfaces. */
+export function rowHeadline(row: ActivityRow): string {
+  return (
+    row.stage.trim() ||
+    (row.activityTitle ?? "").trim() ||
+    row.task.trim() ||
+    row.activity.trim() ||
+    ""
+  );
+}
+
+export function rowBodyText(row: ActivityRow): string {
+  const headline = rowHeadline(row);
+  const task = row.task.trim() || row.activity.trim();
+  if (!task || task === headline) return "";
+  return task;
+}
+
+export function rowRemedialText(row: ActivityRow): string {
+  return (
+    row.remedialMeasures.trim() ||
+    joinNonEmpty([row.anticipatedDifficulties, row.supportStrategies])
+  );
+}
 
 export function createRow(partial?: Partial<ActivityRow>): ActivityRow {
   const row: ActivityRow = {
     id: newId(),
+    stage: "",
+    task: "",
+    taskObjectives: "",
+    teacherActions: "",
+    studentsActions: "",
+    remedialMeasures: "",
+    workingArrangements: "",
+    materialsResources: "",
+    recordsEvidence: "",
     activityTitle: "",
     activity: "",
     boardContent: "",
@@ -41,6 +153,15 @@ export function createRow(partial?: Partial<ActivityRow>): ActivityRow {
   };
   return {
     ...row,
+    stage: row.stage ?? "",
+    task: row.task ?? "",
+    taskObjectives: row.taskObjectives ?? "",
+    teacherActions: row.teacherActions ?? "",
+    studentsActions: row.studentsActions ?? "",
+    remedialMeasures: row.remedialMeasures ?? "",
+    workingArrangements: row.workingArrangements ?? "",
+    materialsResources: row.materialsResources ?? "",
+    recordsEvidence: row.recordsEvidence ?? "",
     activityTitle: row.activityTitle ?? "",
     activity: row.activity ?? "",
     boardContent: row.boardContent ?? "",
@@ -51,7 +172,7 @@ export function createRow(partial?: Partial<ActivityRow>): ActivityRow {
   };
 }
 
-export function createEmptySequence(configId: ConfigId = "simple"): SequenceState {
+export function createEmptySequence(configId: ConfigId = "detailed"): SequenceState {
   return {
     title: "Untitled lesson",
     configId,
@@ -76,6 +197,15 @@ export function recomputeTimes(rows: ActivityRow[]): ActivityRow[] {
     previousEnd = endTime ?? previousEnd;
     return {
       ...row,
+      stage: row.stage ?? "",
+      task: row.task ?? "",
+      taskObjectives: row.taskObjectives ?? "",
+      teacherActions: row.teacherActions ?? "",
+      studentsActions: row.studentsActions ?? "",
+      remedialMeasures: row.remedialMeasures ?? "",
+      workingArrangements: row.workingArrangements ?? "",
+      materialsResources: row.materialsResources ?? "",
+      recordsEvidence: row.recordsEvidence ?? "",
       activityTitle: row.activityTitle ?? "",
       boardContent: row.boardContent ?? "",
       projectiveDialogue: row.projectiveDialogue ?? "",
@@ -90,6 +220,24 @@ export function recomputeTimes(rows: ActivityRow[]): ActivityRow[] {
 
 export function fieldHasMeaningfulData(row: ActivityRow, key: FieldKey): boolean {
   switch (key) {
+    case "stage":
+      return row.stage.trim().length > 0;
+    case "task":
+      return row.task.trim().length > 0;
+    case "taskObjectives":
+      return row.taskObjectives.trim().length > 0;
+    case "teacherActions":
+      return row.teacherActions.trim().length > 0;
+    case "studentsActions":
+      return row.studentsActions.trim().length > 0;
+    case "remedialMeasures":
+      return row.remedialMeasures.trim().length > 0;
+    case "workingArrangements":
+      return row.workingArrangements.trim().length > 0;
+    case "materialsResources":
+      return row.materialsResources.trim().length > 0;
+    case "recordsEvidence":
+      return row.recordsEvidence.trim().length > 0;
     case "activityTitle":
       return (row.activityTitle ?? "").trim().length > 0;
     case "activity":
@@ -149,6 +297,24 @@ export function updateRowField(
     if (row.id !== rowId) return row;
 
     switch (key) {
+      case "stage":
+        return { ...row, stage: String(value ?? "") };
+      case "task":
+        return { ...row, task: String(value ?? "") };
+      case "taskObjectives":
+        return { ...row, taskObjectives: String(value ?? "") };
+      case "teacherActions":
+        return { ...row, teacherActions: String(value ?? "") };
+      case "studentsActions":
+        return { ...row, studentsActions: String(value ?? "") };
+      case "remedialMeasures":
+        return { ...row, remedialMeasures: String(value ?? "") };
+      case "workingArrangements":
+        return { ...row, workingArrangements: String(value ?? "") };
+      case "materialsResources":
+        return { ...row, materialsResources: String(value ?? "") };
+      case "recordsEvidence":
+        return { ...row, recordsEvidence: String(value ?? "") };
       case "activityTitle":
         return { ...row, activityTitle: String(value ?? "") };
       case "activity":
@@ -266,6 +432,24 @@ export function insertRowWithData(
 
 export function getRowFieldValue(row: ActivityRow, key: FieldKey): string | number | null {
   switch (key) {
+    case "stage":
+      return row.stage;
+    case "task":
+      return row.task;
+    case "taskObjectives":
+      return row.taskObjectives;
+    case "teacherActions":
+      return row.teacherActions;
+    case "studentsActions":
+      return row.studentsActions;
+    case "remedialMeasures":
+      return row.remedialMeasures;
+    case "workingArrangements":
+      return row.workingArrangements;
+    case "materialsResources":
+      return row.materialsResources;
+    case "recordsEvidence":
+      return row.recordsEvidence;
     case "activityTitle":
       return row.activityTitle ?? "";
     case "activity":

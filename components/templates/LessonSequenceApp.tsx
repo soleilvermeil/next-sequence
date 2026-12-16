@@ -35,6 +35,7 @@ import {
   insertRowAt,
   moveRow,
   recomputeTimes,
+  rowHeadline,
   updateRowField,
   updateRowInstitutional,
 } from "@/lib/sequence";
@@ -69,7 +70,7 @@ function newChatId() {
 export function LessonSequenceApp() {
   const { t, locale } = useLocale();
   const [accepted, setAccepted] = useState<SequenceState>(() =>
-    recomputeTimesState(createEmptySequence("simple")),
+    recomputeTimesState(createEmptySequence("detailed")),
   );
   const [pending, setPending] = useState<SequenceState | null>(null);
   const [pendingSwitch, setPendingSwitch] = useState<ConfigSwitchImpact | null>(
@@ -291,8 +292,7 @@ export function LessonSequenceApp() {
   const askSolveComment = () => {
     if (!commentRow?.aiComment) return;
     const label =
-      (commentRow.activityTitle ?? "").trim() ||
-      commentRow.activity.trim() ||
+      rowHeadline(commentRow) ||
       `Activity ${commentIndex >= 0 ? commentIndex + 1 : ""}`.trim();
     const prompt = [
       `Please address this AI comment on row id ${commentRow.id} (${label}):`,
@@ -507,9 +507,7 @@ export function LessonSequenceApp() {
         rowLabel={
           documentRow
             ? `${t("common.row")} ${documentIndex + 1}${
-                (documentRow.activityTitle ?? "").trim() || documentRow.activity.trim()
-                  ? ` — ${(documentRow.activityTitle ?? "").trim() || documentRow.activity.trim()}`
-                  : ""
+                rowHeadline(documentRow) ? ` — ${rowHeadline(documentRow)}` : ""
               }`
             : t("common.row")
         }
