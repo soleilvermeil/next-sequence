@@ -44,6 +44,7 @@ export function AiAssistantPanel({
   const { t } = useTranslation();
   const [draft, setDraft] = useState("");
   const [showLegalBanner, setShowLegalBanner] = useState(true);
+  const [localAi, setLocalAi] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const openFormId =
     messages.find((message) => message.form && !message.formResponse)?.id ?? null;
@@ -65,6 +66,22 @@ export function AiAssistantPanel({
     if (open) {
       window.setTimeout(() => inputRef.current?.focus(), 50);
     }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void fetch("/api/ai")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { local?: boolean } | null) => {
+        if (!cancelled && data?.local) setLocalAi(true);
+      })
+      .catch(() => {
+        /* keep cloud privacy copy on failure */
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [open]);
 
   if (!open) return null;
@@ -131,7 +148,7 @@ export function AiAssistantPanel({
                 {t("ai.legalBannerTitle")}
               </p>
               <p className="text-[11px] leading-relaxed">
-                {t("ai.legalBannerBody")}
+                {t(localAi ? "ai.legalBannerBodyLocal" : "ai.legalBannerBody")}
               </p>
             </div>
             <button

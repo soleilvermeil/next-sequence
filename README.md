@@ -20,14 +20,41 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 To publish the dev server through ngrok, set `NGROK_AUTHTOKEN` in `.env` and run `npm run dev:ngrok`.
 
+## AI assistant (OpenAI or LM Studio)
+
+Copy `.env.example` to `.env`, then set **one** provider. Variable names are provider-specific — do not mix them.
+
+`AI_PROVIDER` is required. Set only the variables for that provider — there are no code defaults for model or LM Studio URL.
+
+### OpenAI (cloud)
+
+```env
+AI_PROVIDER=openai
+OPENAI_API_KEY=sk-...
+OPENAI_MODEL=gpt-6-luna
+```
+
+### LM Studio (local)
+
+No OpenAI account or `OPENAI_*` variables. Install [LM Studio](https://lmstudio.ai/), load a model with tool / function calling, start the server (**Developer → Start Server**), then:
+
+```env
+AI_PROVIDER=lmstudio
+LM_STUDIO_BASE_URL=http://127.0.0.1:1234/v1
+LM_STUDIO_MODEL=your-model-id
+```
+
+Use the port and model id shown in LM Studio. Restart the Next.js server after changing env vars.
+
 ## Run with Docker
 
 Use this to run the app on a machine on your network, such as a NAS, and reach it through [ngrok](https://ngrok.com). The NAS can stay behind the router.
 
 1. Copy `.env.example` to `.env`.
-2. Set `OPENAI_API_KEY` and `NGROK_AUTHTOKEN`.
-3. Set `NGROK_DOMAIN` to pin a reserved domain (for example `my-sequence.ngrok.app`). With `NGROK_DOMAIN` empty, ngrok uses the dev domain on the account.
-4. From this directory:
+2. Configure AI: OpenAI (`AI_PROVIDER`, `OPENAI_API_KEY`, `OPENAI_MODEL`) or LM Studio (`AI_PROVIDER`, `LM_STUDIO_BASE_URL`, `LM_STUDIO_MODEL`). Also set `NGROK_AUTHTOKEN`.
+3. For LM Studio on the Docker host, use `LM_STUDIO_BASE_URL=http://host.docker.internal:1234/v1`.
+4. Set `NGROK_DOMAIN` to pin a reserved domain (for example `my-sequence.ngrok.app`). With `NGROK_DOMAIN` empty, ngrok uses the dev domain on the account.
+5. From this directory:
 
 ```bash
 docker compose up -d --build

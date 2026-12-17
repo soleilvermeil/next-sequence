@@ -1,10 +1,9 @@
 import {
-  ChatConfigError,
   ChatRequestError,
-  ChatUpstreamError,
   runSequenceChat,
   type ChatRequestBody,
 } from "@/lib/ai/chat";
+import { AiConfigError, AiUpstreamError } from "@/lib/ai/provider";
 
 export const runtime = "nodejs";
 
@@ -21,9 +20,9 @@ export async function POST(request: Request) {
     return Response.json(result);
   } catch (err) {
     if (
-      err instanceof ChatConfigError ||
+      err instanceof AiConfigError ||
       err instanceof ChatRequestError ||
-      err instanceof ChatUpstreamError
+      err instanceof AiUpstreamError
     ) {
       return Response.json({ error: err.message }, { status: err.status });
     }

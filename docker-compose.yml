@@ -1,21 +1,29 @@
 # Run the app on a machine on your LAN (a NAS, a home server) and publish it
 # with ngrok. No router port-forward is required.
 #
-#   cp .env.example .env    # set OPENAI_API_KEY and NGROK_AUTHTOKEN
+#   cp .env.example .env    # set AI keys / LM Studio URL and NGROK_AUTHTOKEN
 #   docker compose up -d --build
 #
 # LAN:        http://<host>:3000          (override the host port with APP_PORT)
 # Public URL: the ngrok dev domain, or NGROK_DOMAIN when that is set
 # Inspector:  http://<host>:4040          (override with NGROK_INSPECT_PORT)
+#
+# LM Studio on the Docker host: AI_PROVIDER=lmstudio and
+# LM_STUDIO_BASE_URL=http://host.docker.internal:1234/v1
 
 services:
   app:
     build: .
     image: next-sequence
     restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
+      AI_PROVIDER: ${AI_PROVIDER:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-}
+      LM_STUDIO_BASE_URL: ${LM_STUDIO_BASE_URL:-}
+      LM_STUDIO_MODEL: ${LM_STUDIO_MODEL:-}
     ports:
       - "${APP_PORT:-3000}:3000"
     healthcheck:

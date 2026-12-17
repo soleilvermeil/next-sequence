@@ -235,6 +235,8 @@ export const en = {
     legalBannerTitle: "Privacy notice for teachers",
     legalBannerBody:
       "Messages and your lesson sequence are sent to an external AI provider. Do not include students’ personal data (names, photos, grades, health or special-needs information, or anything that could identify a pupil). You remain responsible for following your school’s policies and applicable privacy law (including GDPR where it applies).",
+    legalBannerBodyLocal:
+      "This assistant uses a local AI server (for example LM Studio). Data stays on your machine or network unless that server is configured otherwise. Still avoid students’ personal data when possible, and follow your school’s policies.",
     legalBannerDismiss: "Got it",
     keepAll: "Keep all",
     undoAll: "Undo all",
@@ -539,6 +541,8 @@ export const fr: MessageCatalog = {
     legalBannerTitle: "Avis de confidentialité pour les enseignants",
     legalBannerBody:
       "Vos messages et la séquence de leçon sont envoyés à un fournisseur d’IA externe. N’incluez pas de données personnelles d’élèves (noms, photos, notes, informations de santé ou de besoins particuliers, ni tout élément permettant d’identifier un élève). Vous restez responsable du respect des règles de votre établissement et du droit applicable (notamment le RGPD).",
+    legalBannerBodyLocal:
+      "Cet assistant utilise un serveur d’IA local (par exemple LM Studio). Les données restent sur votre machine ou votre réseau, sauf configuration contraire de ce serveur. Évitez autant que possible les données personnelles d’élèves et respectez les règles de votre établissement.",
     legalBannerDismiss: "Compris",
     keepAll: "Tout conserver",
     undoAll: "Tout annuler",

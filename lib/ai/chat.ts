@@ -1,5 +1,9 @@
 import OpenAI from "openai";
 import { toResponseInputItems } from "openai/lib/responses/ResponseInputItems";
+import type {
+  ChatCompletionMessageParam,
+  ChatCompletionTool,
+} from "openai/resources/chat/completions";
 import type { ResponseInputItem } from "openai/resources/responses/responses";
 import type { ChatMessage, SequenceState } from "@/lib/types";
 import {
@@ -7,6 +11,14 @@ import {
   SEQUENCE_MCP_TOOLS,
   SYSTEM_PROMPT,
 } from "@/lib/ai/sequence-mcp";
+import {
+  AiConfigError,
+  AiUpstreamError,
+  createAiClient,
+  getAiProviderConfig,
+  mapAiUpstreamError,
+  type AiProviderConfig,
+} from "@/lib/ai/provider";
 import { isClarificationForm, type ClarificationForm } from "@/lib/clarification";
 import { normalizeDocuments } from "@/lib/documents";
 import { recomputeTimes } from "@/lib/sequence";
@@ -30,13 +42,6 @@ const MAX_TOOL_ROUNDS = 12;
 export async function runSequenceChat(
   body: ChatRequestBody,
 ): Promise<ChatResponseBody> {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    throw new ChatConfigError(
-      "OPENAI_API_KEY is not set. Add it to your .env file and restart the dev server.",
-    );
-  }
-
   if (!body.messages?.length) {
     throw new ChatRequestError("messages are required.");
   }
@@ -44,8 +49,20 @@ export async function runSequenceChat(
     throw new ChatRequestError("sequence with at least one row is required.");
   }
 
-  const client = new OpenAI({ apiKey });
-  const model = process.env.OPENAI_MODEL?.trim() || "gpt-6-luna";
+  let config: AiProviderConfig;
+  let client: OpenAI;
+  try {
+    config = getAiProviderConfig();
+    client = createAiClient(config);
+  } catch (err) {
+    if (err instanceof AiConfigError || err instanceof AiUpstreamError) {
+      throw err;
+    }
+    throw err instanceof Error
+      ? err
+      : new ChatConfigError("Invalid AI provider configuration.");
+  }
+  const { model } = config;
 
   let sequence: SequenceState = structuredClone(body.sequence);
   sequence = { ...sequence, rows: recomputeTimes(sequence.rows) };
@@ -86,7 +103,53 @@ export async function runSequenceChat(
 Current sequence snapshot (also available via get_sequence):
 ${JSON.stringify(snapshot, null, 2)}`;
 
-  const input: ResponseInputItem[] = body.messages.map((m) => ({
+  try {
+    if (config.provider === "lmstudio") {
+      return await runWithChatCompletions({
+        client,
+        model,
+        instructions,
+        messages: body.messages,
+        sequence,
+      });
+    }
+
+    return await runWithResponsesApi({
+      client,
+      model,
+      instructions,
+      messages: body.messages,
+      sequence,
+    });
+  } catch (err) {
+    if (
+      err instanceof ChatConfigError ||
+      err instanceof ChatRequestError ||
+      err instanceof ChatUpstreamError ||
+      err instanceof AiConfigError ||
+      err instanceof AiUpstreamError
+    ) {
+      throw err;
+    }
+    throw mapAiUpstreamError(err, config);
+  }
+}
+
+async function runWithResponsesApi({
+  client,
+  model,
+  instructions,
+  messages,
+  sequence: initial,
+}: {
+  client: OpenAI;
+  model: string;
+  instructions: string;
+  messages: ChatMessage[];
+  sequence: SequenceState;
+}): Promise<ChatResponseBody> {
+  let sequence = initial;
+  const input: ResponseInputItem[] = messages.map((m) => ({
     role: m.role,
     content: m.content,
   }));
@@ -115,7 +178,9 @@ ${JSON.stringify(snapshot, null, 2)}`;
     }
 
     // A clarification form ends the turn. Skip any edits bundled with it.
-    const clarificationCall = functionCalls.find((call) => call.name === "ask_clarification");
+    const clarificationCall = functionCalls.find(
+      (call) => call.name === "ask_clarification",
+    );
     const calls = clarificationCall ? [clarificationCall] : functionCalls;
 
     for (const call of calls) {
@@ -130,7 +195,11 @@ ${JSON.stringify(snapshot, null, 2)}`;
         call_id: call.call_id,
         output: JSON.stringify(result),
       });
-      if (call.name === "ask_clarification" && result.ok && isClarificationForm(result.data)) {
+      if (
+        call.name === "ask_clarification" &&
+        result.ok &&
+        isClarificationForm(result.data)
+      ) {
         form = result.data;
       }
     }
@@ -141,21 +210,116 @@ ${JSON.stringify(snapshot, null, 2)}`;
     }
   }
 
+  return finalizeChatResult(reply, sequence, form);
+}
+
+/** LM Studio (and other OpenAI-compatible local servers): Chat Completions + tools. */
+async function runWithChatCompletions({
+  client,
+  model,
+  instructions,
+  messages,
+  sequence: initial,
+}: {
+  client: OpenAI;
+  model: string;
+  instructions: string;
+  messages: ChatMessage[];
+  sequence: SequenceState;
+}): Promise<ChatResponseBody> {
+  let sequence = initial;
+  const tools: ChatCompletionTool[] = SEQUENCE_MCP_TOOLS.map((tool) => ({
+    type: "function",
+    function: {
+      name: tool.name,
+      ...(tool.description != null ? { description: tool.description } : {}),
+      parameters: tool.parameters as Record<string, unknown>,
+    },
+  }));
+
+  const chatMessages: ChatCompletionMessageParam[] = [
+    { role: "system", content: instructions },
+    ...messages.map((m) => ({
+      role: m.role,
+      content: m.content,
+    })),
+  ];
+
+  let reply = "";
+  let form: ClarificationForm | null = null;
+
+  for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+    const completion = await client.chat.completions.create({
+      model,
+      messages: chatMessages,
+      tools,
+      tool_choice: "auto",
+    });
+
+    const message = completion.choices[0]?.message;
+    if (!message) {
+      throw new ChatUpstreamError("The local AI returned an empty completion.");
+    }
+
+    chatMessages.push(message);
+
+    const toolCalls = message.tool_calls ?? [];
+    if (!toolCalls.length) {
+      reply = (message.content ?? "").trim();
+      break;
+    }
+
+    const clarificationCall = toolCalls.find(
+      (call) => call.type === "function" && call.function.name === "ask_clarification",
+    );
+    const calls = clarificationCall ? [clarificationCall] : toolCalls;
+
+    for (const call of calls) {
+      if (call.type !== "function") continue;
+      const { state: next, result } = executeSequenceMcpTool(
+        sequence,
+        call.function.name,
+        call.function.arguments,
+      );
+      sequence = next;
+      chatMessages.push({
+        role: "tool",
+        tool_call_id: call.id,
+        content: JSON.stringify(result),
+      });
+      if (
+        call.function.name === "ask_clarification" &&
+        result.ok &&
+        isClarificationForm(result.data)
+      ) {
+        form = result.data;
+      }
+    }
+
+    if (form) {
+      reply = (message.content ?? "").trim();
+      break;
+    }
+  }
+
+  return finalizeChatResult(reply, sequence, form);
+}
+
+function finalizeChatResult(
+  reply: string,
+  sequence: SequenceState,
+  form: ClarificationForm | null,
+): ChatResponseBody {
   if (form) {
     reply = reply || form.intro;
   } else if (!reply) {
     reply = "Done. I updated the sequence with the tools available.";
   }
-
   return { reply, sequence, form };
 }
 
-export class ChatConfigError extends Error {
-  status = 503;
-}
+export class ChatConfigError extends AiConfigError {}
 export class ChatRequestError extends Error {
   status = 400;
 }
-export class ChatUpstreamError extends Error {
-  status = 502;
-}
+export class ChatUpstreamError extends AiUpstreamError {}
